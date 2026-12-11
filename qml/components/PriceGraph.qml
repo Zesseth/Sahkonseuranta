@@ -255,6 +255,22 @@ Item {
                         if (graph.bars[i].start.getMinutes() === 0)
                             dashedV(gridCol, (i + 0.5) * graph.barWidth, 3, 5)
                     }
+                    // Day change: a solid vertical line at the left edge
+                    // of each new day's first bar (midnight), so the day
+                    // boundary is visible in the plot, not only on the axis
+                    ctx.lineWidth = 2
+                    ctx.strokeStyle = Theme.primaryColor
+                    for (var j = 0; j < graph.bars.length; ++j) {
+                        var st = graph.bars[j].start
+                        if (st.getHours() === 0 && st.getMinutes() === 0) {
+                            var mx = j * graph.barWidth
+                            ctx.beginPath()
+                            ctx.moveTo(mx, 0)
+                            ctx.lineTo(mx, height)
+                            ctx.stroke()
+                        }
+                    }
+                    ctx.lineWidth = 1
                     // Threshold lines on top, colored
                     dashedH(graph.barColor(graph.cheapThreshold), graph.cheapThreshold, 4, 4)
                     dashedH(graph.barColor(graph.expensiveThreshold), graph.expensiveThreshold, 4, 4)
