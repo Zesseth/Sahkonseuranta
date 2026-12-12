@@ -9,7 +9,7 @@ Name:       harbour-sahkonseuranta
 # << macros
 
 Summary:    Electricity spot price tracking
-Version:    1.2.1
+Version:    1.2.2
 Release:    1
 Group:      Qt/Qt
 License:    AGPL-3.0-or-later
@@ -72,6 +72,10 @@ desktop-file-install --delete-original       \
 # << files
 
 %changelog
+* Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.2-1
+- Fix weekday abbreviation in the chart window span / min-max times being
+  off by one day (QDate::dayOfWeek()-1 indexed the Su-first table wrong);
+  regression test added
 * Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.1-1
 - Fix x-axis hour labels piling up at the right edge in the chart:
   clamp against the content width, not the viewport width, so the
