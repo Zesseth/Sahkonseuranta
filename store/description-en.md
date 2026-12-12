@@ -10,7 +10,6 @@ Features:
 - Adjustable price thresholds (default 5 and 10 c/kWh) and resolution (15 min or 1 h) in Settings
 - Cover page shows the current price without opening the app
 - Automatic refresh when prices change; fetching pauses in the background
-- Events View widget (Sailfish OS 5.x) via a separate companion package on OpenRepos/Chum
 
 All prices include VAT (25.5 %) but not the grid company's transfer fees or the electricity tax.
 
