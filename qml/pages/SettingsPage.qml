@@ -111,14 +111,6 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                text: qsTr("Versio %1").arg(appVersion)
-                color: Theme.highlightColor
-                font.pixelSize: Theme.fontSizeMedium
-            }
-
-            Label {
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
                 wrapMode: Text.WordWrap
                 text: qsTr("Kaikki hinnat sisältävät arvonlisäveron (ALV 25,5 %). Hintoihin ei sisälly verkkoyhtiön siirtomaksuja eikä sähköveroa.")
                 color: Theme.secondaryColor
@@ -128,7 +120,8 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
-                text: "<a href=\"https://github.com/Zesseth/Sahkonseuranta\">GitHub</a>"
+                text: qsTr("Versio %1").arg(appVersion)
+                      + " - <a href=\"https://github.com/Zesseth/Sahkonseuranta\">GitHub</a>"
                 color: Theme.highlightColor
                 linkColor: Theme.primaryColor
                 font.pixelSize: Theme.fontSizeMedium
