@@ -1,3 +1,6 @@
+Versio 1.2.2:
+- Korjattu viikonpäivälyhenne aikateksteissä (kuvaajan aikaväli, alin/ylin kellonaika) — oli yhden päivän pielessä (maanantai näkyi sunnuntaina)
+
 Versio 1.2.1:
 - Korjattu tuntinäkymän (1 h) x-akselin merkintöjen päällekkäisyys oikeassa reunassa (issue #37): merkinnät seuraavat nyt palkkeja koko vieritettävällä alueella, keskiyön merkintä ("Su") ja seuraavan päivän tunnit näkyvät
 

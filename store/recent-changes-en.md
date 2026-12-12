@@ -1,3 +1,6 @@
+Version 1.2.2:
+- Fixed the weekday abbreviation in the time texts (chart window span, min/max times) being off by one day (Monday showed as Sunday)
+
 Version 1.2.1:
 - Fixed the 1-hour chart view x-axis labels piling up at the right edge (issue #37): labels now follow their bars across the whole scrollable chart, the midnight label ("Su") and the next day's hours are readable
 
