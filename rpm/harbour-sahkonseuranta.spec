@@ -9,7 +9,7 @@ Name:       harbour-sahkonseuranta
 # << macros
 
 Summary:    Electricity spot price tracking
-Version:    1.1.1
+Version:    1.2.0
 Release:    1
 Group:      Qt/Qt
 License:    AGPL-3.0-or-later
@@ -72,10 +72,16 @@ desktop-file-install --delete-original       \
 # << files
 
 %changelog
-* Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.1.1-1
+* Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.0-1
 - Fix main page price chart bottom (x-axis hour labels) being cut off
   on Jolla Phone hardware: size the chart from the flickable's visible
   viewport and keep it clear of the screen's bottom edge
+- Mark the day change (midnight) with a solid vertical line in the chart
+- Midnight x-axis label ("00 Su") falls back to just the weekday when it
+  would not fit; the axis no longer draws a dot on top of the hour label
+  (the current bar border is emphasized instead)
+- Settings -> Tietoja states that prices include VAT (25.5 %) but not
+  transfer fees or electricity tax, followed by "Versio - GitHub"
 * Fri Oct 23 2026 Zesseth <jlahtela@users.noreply.github.com> 1.1.0-1
 - SailfishOS Events View widget (Sailfish OS 5.x): current spot price,
   level ball and level-change forecast on the home screen Events View
