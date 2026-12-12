@@ -8,6 +8,9 @@ Contents:
 
 - `description-fi.md` - the Finnish store description (paste into the
   Harbour submission form)
+- `icon-172x172.png` - the Store icon for the Harbour form (172x172,
+  copy of `icons/172x172/harbour-sahkonseuranta.png`, kept here so all
+  form assets live in one place)
 - `screenshots/` - store screenshots at 1080x2400 (the Harbour form
   requires at least 1080 px width; the emulator's native 720x1600
   capture is upscaled 1.5x with Lanczos and finished with a light
