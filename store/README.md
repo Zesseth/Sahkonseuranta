@@ -4,6 +4,9 @@ This folder holds the materials needed for the Jolla Store (Harbour)
 listing. Keeping them in the repository means the listing stays in
 sync with the app and can be reviewed like any other change.
 
+**How to fill the Harbour form: see `harbour-instructions.md`** (field by
+field, incl. From OS version, binaries, versioning rules, QA message).
+
 Contents (everything the Harbour form needs, in both languages):
 
 - `description-fi.md` / `description-en.md` - store description, Finnish
