@@ -119,6 +119,33 @@ sfdk emulator --armv7hl   # or the x86 VM
          the background
    - [ ] Airplane mode: "Päivitä" shows an error instead of crashing
 
+### Simulating the Jolla Phone (2026) bottom area in the emulator (issue #31)
+
+The emulator's `page.height` matches its visible area exactly, so the
+chart-bottom clipping seen on real Jolla Phone hardware (visible area
+smaller than `page.height` due to the bottom gesture/corner area) does
+not reproduce there, and the emulator image cannot be switched to the
+phone's exact 1080x2400 panel. To model the phone in the emulator, the
+app has a developer-only env hook that reserves extra bottom inset:
+
+```bash
+# inside the emulator shell (or via `sfdk emulator run`):
+SAHKONSEURANTA_TEST_BOTTOM_INSET=96 sailfish-qml harbour-sahkonseuranta
+```
+
+- [ ] With `SAHKONSEURANTA_TEST_BOTTOM_INSET=96` (roughly the phone's
+      bottom gesture strip): the whole chart, x-axis hour labels and
+      the "now" diamond are fully visible above the simulated bottom
+      edge — this is the acceptance check for issue #31 in the emulator
+- [ ] Sanity check that the hook reproduces the original bug: build
+      `main` (before the fix), run with the same env var, and confirm
+      the lower half of the x-axis labels is clipped; then rebuild the
+      fix branch and confirm they are fully visible
+- [ ] Without the env var (normal launch from the launcher): layout
+      is unchanged from the plain emulator case — the hook defaults to 0
+- [ ] Try a larger inset (e.g. `192`) to confirm the chart simply gets
+      shorter and nothing overlaps or breaks
+
 ### Emulator UI checks specific to the strict Silica rework (PR #28)
 
 The custom card rectangles were replaced with native Silica sections

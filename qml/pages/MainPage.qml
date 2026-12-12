@@ -9,6 +9,18 @@ Page {
 
     Component.onCompleted: priceFetcher.refresh()
 
+    // Developer/testing aid (issue #31): simulate a device whose visible
+    // area is smaller than page.height - on the Jolla Phone (2026) the
+    // bottom gesture/corner area eats into the page. The emulator cannot
+    // reproduce that, so run the app there with e.g.
+    //   SAHKONSEURANTA_TEST_BOTTOM_INSET=96 sailfish-qml harbour-sahkonseuranta
+    // to verify the chart safe-area fix against phone-like conditions.
+    // 0 (unset) in normal use, so this never affects real devices.
+    readonly property int testBottomInset: {
+        var v = parseInt(Qt.getenv("SAHKONSEURANTA_TEST_BOTTOM_INSET"))
+        return isNaN(v) || v < 0 ? 0 : v
+    }
+
     function fmtPrice(v) {
         return v.toFixed(2).replace(".", ",")
     }
@@ -74,7 +86,9 @@ Page {
             // (gesture area / rounded corners): on Jolla Phone hardware
             // the visible area can be smaller than page.height, so the
             // chart must never be sized against the full page height.
-            bottomMargin: Theme.paddingLarge
+            // testBottomInset additionally simulates that invisible
+            // strip in the emulator (see the comment above).
+            bottomMargin: Theme.paddingLarge + page.testBottomInset
         }
         contentHeight: column.height + Theme.paddingLarge
 
