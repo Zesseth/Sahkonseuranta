@@ -35,6 +35,9 @@ Item {
     }
     readonly property int xAxisHeight: Theme.fontSizeTiny + 2 * Theme.paddingSmall
     readonly property int yAxisWidth: 2 * Theme.paddingSmall + Theme.fontSizeTiny * 1.6
+    // Distance between two neighbouring hour labels: one bar at 60 min
+    // resolution, four bars (one hour) at 15 min
+    readonly property double hourLabelSpacing: barWidth * (appSettings.resolution === 60 ? 1 : 4)
 
     // Data-driven value range of the visible window (whole cents)
     readonly property double dataMax: {
@@ -290,14 +293,30 @@ Item {
                 model: graph.hourTicks
 
                 Label {
+                    id: axisLabel
                     visible: modelData.i < graph.bars.length
-                    x: graph.barX(modelData.i) + graph.barWidth / 2 - width / 2
+                    // Center on the tick, but never let the label run past
+                    // the axis edges (e.g. midnight as the first bar)
+                    x: Math.max(0, Math.min(graph.barX(modelData.i) + graph.barWidth / 2 - width / 2,
+                                             axisRow.width - width))
                     y: 0
-                    text: modelData.day !== ""
+                    readonly property string fullText: modelData.day !== ""
                           ? "00 " + modelData.day
                           : ("0" + modelData.hour).slice(-2)
+                    // The midnight label carries the weekday ("00 Su"):
+                    // drop the "00" if it would not fit between the
+                    // neighbouring hour labels on a narrow screen
+                    text: measurer.width <= graph.hourLabelSpacing - 2 ? fullText
+                          : (modelData.day !== "" ? modelData.day : fullText)
                     color: Theme.secondaryColor
                     font.pixelSize: Theme.fontSizeTiny
+
+                    Text {
+                        id: measurer
+                        visible: false
+                        text: axisLabel.fullText
+                        font.pixelSize: Theme.fontSizeTiny
+                    }
                 }
             }
 
