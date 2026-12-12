@@ -68,7 +68,14 @@ Page {
 
     SilicaFlickable {
         id: flick
-        anchors.fill: parent
+        anchors {
+            fill: parent
+            // Keep the viewport clear of the screen's bottom edge
+            // (gesture area / rounded corners): on Jolla Phone hardware
+            // the visible area can be smaller than page.height, so the
+            // chart must never be sized against the full page height.
+            bottomMargin: Theme.paddingLarge
+        }
         contentHeight: column.height + Theme.paddingLarge
 
         PullDownMenu {
@@ -325,13 +332,17 @@ Page {
                     id: graph
                     x: Theme.horizontalPageMargin
                     width: parent.width - 2 * Theme.horizontalPageMargin
-                    height: page.height
-                           - header.height
-                           - levelSection.height
-                           - statsSection.height
+                    // Fill the rest of the flickable's visible viewport.
+                    // chartColumn.y already accounts for the header, the
+                    // placeholder/error labels, the level and stats
+                    // sections and every spacing above, so no hand-tuned
+                    // constants are needed; the flickable's bottomMargin
+                    // keeps the axis labels above the screen's bottom edge.
+                    height: flick.height
+                           - Theme.paddingLarge
+                           - chartColumn.y
                            - chartCaption.height
-                           - 3 * column.spacing
-                           - 4 * Theme.paddingLarge
+                           - chartColumn.spacing
                     bars: priceFetcher.allBars
                     nowIndex: priceFetcher.allNowIndex
                     cheapThreshold: appSettings.cheapThreshold

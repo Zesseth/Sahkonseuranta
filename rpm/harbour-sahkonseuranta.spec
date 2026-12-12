@@ -9,7 +9,7 @@ Name:       harbour-sahkonseuranta
 # << macros
 
 Summary:    Electricity spot price tracking
-Version:    1.1.0
+Version:    1.1.1
 Release:    1
 Group:      Qt/Qt
 License:    AGPL-3.0-or-later
@@ -72,6 +72,10 @@ desktop-file-install --delete-original       \
 # << files
 
 %changelog
+* Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.1.1-1
+- Fix main page price chart bottom (x-axis hour labels) being cut off
+  on Jolla Phone hardware: size the chart from the flickable's visible
+  viewport and keep it clear of the screen's bottom edge
 * Fri Oct 23 2026 Zesseth <jlahtela@users.noreply.github.com> 1.1.0-1
 - SailfishOS Events View widget (Sailfish OS 5.x): current spot price,
   level ball and level-change forecast on the home screen Events View
