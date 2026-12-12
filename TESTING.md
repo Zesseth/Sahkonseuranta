@@ -109,6 +109,11 @@ sfdk emulator --armv7hl   # or the x86 VM
          ball and the chart bars
    - [ ] Setting resolution to "1 tunti" collapses the chart to 24
          bars; "15 min" restores 96 bars
+   - [ ] At 1 h resolution every x-axis hour label stays centered on its
+         own bar across the whole scrollable width (no pile-up at the
+         right edge); the midnight label ("00 Su"/"Su") and the vertical
+         day-change line are visible, and next-day hours are reachable
+         by scrolling (issue #37)
    - [ ] The settings persist after restarting the app
    - [ ] With 1 h resolution, the displayed price is the ongoing
          hour's average (not the quarter-hour spot price)

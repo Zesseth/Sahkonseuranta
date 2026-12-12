@@ -9,7 +9,7 @@ Name:       harbour-sahkonseuranta
 # << macros
 
 Summary:    Electricity spot price tracking
-Version:    1.2.0
+Version:    1.2.1
 Release:    1
 Group:      Qt/Qt
 License:    AGPL-3.0-or-later
@@ -72,6 +72,10 @@ desktop-file-install --delete-original       \
 # << files
 
 %changelog
+* Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.1-1
+- Fix x-axis hour labels piling up at the right edge in the chart:
+  clamp against the content width, not the viewport width, so the
+  day change and next-day hours stay readable at 1 h resolution
 * Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.0-1
 - Fix main page price chart bottom (x-axis hour labels) being cut off
   on Jolla Phone hardware: size the chart from the flickable's visible

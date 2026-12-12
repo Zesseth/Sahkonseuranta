@@ -315,9 +315,13 @@ Item {
                     id: axisLabel
                     visible: modelData.i < graph.bars.length
                     // Center on the tick, but never let the label run past
-                    // the axis edges (e.g. midnight as the first bar)
+                    // the content edges (e.g. midnight as the first/last
+                    // bar). parent here is the inner content Item whose
+                    // width is bars * barWidth — NOT the axisRow viewport,
+                    // clamping against that would pile up every label
+                    // beyond the visible area at one x position.
                     x: Math.max(0, Math.min(graph.barX(modelData.i) + graph.barWidth / 2 - width / 2,
-                                             axisRow.width - width))
+                                             parent.width - width))
                     y: 0
                     readonly property string fullText: modelData.day !== ""
                           ? "00 " + modelData.day
