@@ -4,15 +4,21 @@ This folder holds the materials needed for the Jolla Store (Harbour)
 listing. Keeping them in the repository means the listing stays in
 sync with the app and can be reviewed like any other change.
 
-Contents:
+Contents (everything the Harbour form needs, in both languages):
 
-- `description-fi.md` - the Finnish store description (paste into the
-  Harbour submission form)
+- `description-fi.md` / `description-en.md` - store description, Finnish
+  and English (paste into the Harbour submission form)
+- `summary-fi.md` / `summary-en.md` - the short Summary field (<=200
+  chars), Finnish and English
+- `recent-changes-fi.md` / `recent-changes-en.md` - the Recent changes
+  field for the current version, Finnish and English
 - `icon-172x172.png` - the Store icon for the Harbour form (172x172,
   copy of `icons/172x172/harbour-sahkonseuranta.png`, kept here so all
   form assets live in one place)
-- `screenshots/` - store screenshots at 1080x2400 (the Harbour form
-  requires at least 1080 px width; the emulator's native 720x1600
+- `screenshots/` - only the final, curated store screenshots at
+  1080x2400 belong here (raw emulator/device captures stay outside the
+  repo, e.g. in the Pictures folder — never commit those). The Harbour
+  form requires at least 1080 px width; the emulator's native 720x1600
   capture is upscaled 1.5x with Lanczos and finished with a light
   unsharp mask so text stays crisp). `cover-1080x540.png` is the
   optional Harbour cover image. Capture over SSH with the lipstick screenshot
