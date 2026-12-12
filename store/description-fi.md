@@ -15,5 +15,3 @@ Ominaisuudet:
 Kaikki hinnat sisältävät arvonlisäveron (ALV 25,5 %), mutta eivät verkkoyhtiön siirtomaksuja eivätkä sähköveroa.
 
 Hinnat haetaan porssisahko.net:n avoimesta rajapinnasta. Sovellus ei vaadi kirjautumista eikä avaimia eikä kerää käyttäjädataa (ks. PRIVACY.md). Käyttöliittymä on suomeksi.
-
-Lisenssi AGPL-3.0-or-later. Lähdekoodi: https://github.com/Zesseth/Sahkonseuranta

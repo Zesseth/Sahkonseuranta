@@ -15,5 +15,3 @@ Features:
 All prices include VAT (25.5 %) but not the grid company's transfer fees or the electricity tax.
 
 Prices come from the open porssisahko.net API. No account, no API keys, no tracking (see PRIVACY.md). The UI is in Finnish.
-
-License: AGPL-3.0-or-later. Source: https://github.com/Zesseth/Sahkonseuranta
