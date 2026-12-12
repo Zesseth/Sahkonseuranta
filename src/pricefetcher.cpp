@@ -22,8 +22,11 @@ const int kBoundaryOffsetMs = 5 * 1000;
 
 QString weekdayAbbr(const QDate &d)
 {
+    // QDate::dayOfWeek(): 1 = Monday .. 7 = Sunday; names[] is indexed
+    // 0 = Sunday, so the correct index is dayOfWeek() % 7
+    // (dayOfWeek() - 1 was off by one and showed the previous weekday)
     static const char *const names[] = { "Su", "Ma", "Ti", "Ke", "To", "Pe", "La" };
-    return QString::fromLatin1(names[d.dayOfWeek() - 1]);
+    return QString::fromLatin1(names[d.dayOfWeek() % 7]);
 }
 
 // "HH:mm", with the weekday abbreviation appended when the moment is
