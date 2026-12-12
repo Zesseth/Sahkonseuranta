@@ -118,11 +118,9 @@ sfdk emulator --armv7hl   # or the x86 VM
    - [ ] Cover shows the ball and the current price while the app is in
          the background
    - [ ] Airplane mode: "Päivitä" shows an error instead of crashing
-   - [ ] Main page shows the price note under the chart ("Hinnat sisältävät
-         ALV 25,5 % · ei sisällä siirtomaksuja eikä sähköveroa") and the chart
-         still fits the viewport with it (safe-area fix accounts for it)
-   - [ ] Settings -> "Tietoja" shows the full note: prices include VAT
-         (25.5 %) but not the grid company's transfer fees or electricity tax
+   - [ ] Settings -> "Tietoja" shows the price note: prices include VAT
+         (ALV 25.5 %) but not the grid company's transfer fees or electricity
+         tax; the main page itself carries no extra note
 
 ### Simulating the Jolla Phone (2026) bottom area in the emulator (issue #31)
 

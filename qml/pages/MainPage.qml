@@ -356,8 +356,7 @@ Page {
                            - Theme.paddingLarge
                            - chartColumn.y
                            - chartCaption.height
-                           - priceNote.height
-                           - 2 * chartColumn.spacing
+                           - chartColumn.spacing
                     bars: priceFetcher.allBars
                     nowIndex: priceFetcher.allNowIndex
                     cheapThreshold: appSettings.cheapThreshold
@@ -365,18 +364,6 @@ Page {
                     // Pass the index directly: graph.nowIndex may
                     // not have re-evaluated yet when this fires
                     onBarsChanged: scrollToNow(priceFetcher.allNowIndex)
-                }
-
-                // Price source note: the API prices include VAT but not
-                // the grid company's transfer fees or the electricity tax
-                Label {
-                    id: priceNote
-                    x: Theme.horizontalPageMargin
-                    width: parent.width - 2 * Theme.horizontalPageMargin
-                    wrapMode: Text.WordWrap
-                    text: qsTr("Hinnat sisältävät ALV 25,5 % · ei sisällä siirtomaksuja eikä sähköveroa")
-                    color: Theme.secondaryColor
-                    font.pixelSize: Theme.fontSizeTiny
                 }
             }
         }
