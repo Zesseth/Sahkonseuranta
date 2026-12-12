@@ -9,6 +9,18 @@ Page {
 
     Component.onCompleted: priceFetcher.refresh()
 
+    // Developer/testing aid (issue #31): simulate a device whose visible
+    // area is smaller than page.height - on the Jolla Phone (2026) the
+    // bottom gesture/corner area eats into the page. The emulator cannot
+    // reproduce that, so run the app there with e.g.
+    //   SAHKONSEURANTA_TEST_BOTTOM_INSET=96 sailfish-qml harbour-sahkonseuranta
+    // to verify the chart safe-area fix against phone-like conditions.
+    // 0 (unset) in normal use, so this never affects real devices.
+    readonly property int testBottomInset: {
+        var v = parseInt(Qt.getenv("SAHKONSEURANTA_TEST_BOTTOM_INSET"))
+        return isNaN(v) || v < 0 ? 0 : v
+    }
+
     function fmtPrice(v) {
         return v.toFixed(2).replace(".", ",")
     }
@@ -68,7 +80,16 @@ Page {
 
     SilicaFlickable {
         id: flick
-        anchors.fill: parent
+        anchors {
+            fill: parent
+            // Keep the viewport clear of the screen's bottom edge
+            // (gesture area / rounded corners): on Jolla Phone hardware
+            // the visible area can be smaller than page.height, so the
+            // chart must never be sized against the full page height.
+            // testBottomInset additionally simulates that invisible
+            // strip in the emulator (see the comment above).
+            bottomMargin: Theme.paddingLarge + page.testBottomInset
+        }
         contentHeight: column.height + Theme.paddingLarge
 
         PullDownMenu {
@@ -325,13 +346,17 @@ Page {
                     id: graph
                     x: Theme.horizontalPageMargin
                     width: parent.width - 2 * Theme.horizontalPageMargin
-                    height: page.height
-                           - header.height
-                           - levelSection.height
-                           - statsSection.height
+                    // Fill the rest of the flickable's visible viewport.
+                    // chartColumn.y already accounts for the header, the
+                    // placeholder/error labels, the level and stats
+                    // sections and every spacing above, so no hand-tuned
+                    // constants are needed; the flickable's bottomMargin
+                    // keeps the axis labels above the screen's bottom edge.
+                    height: flick.height
+                           - Theme.paddingLarge
+                           - chartColumn.y
                            - chartCaption.height
-                           - 3 * column.spacing
-                           - 4 * Theme.paddingLarge
+                           - chartColumn.spacing
                     bars: priceFetcher.allBars
                     nowIndex: priceFetcher.allNowIndex
                     cheapThreshold: appSettings.cheapThreshold

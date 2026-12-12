@@ -35,6 +35,9 @@ Item {
     }
     readonly property int xAxisHeight: Theme.fontSizeTiny + 2 * Theme.paddingSmall
     readonly property int yAxisWidth: 2 * Theme.paddingSmall + Theme.fontSizeTiny * 1.6
+    // Distance between two neighbouring hour labels: one bar at 60 min
+    // resolution, four bars (one hour) at 15 min
+    readonly property double hourLabelSpacing: barWidth * (appSettings.resolution === 60 ? 1 : 4)
 
     // Data-driven value range of the visible window (whole cents)
     readonly property double dataMax: {
@@ -202,7 +205,10 @@ Item {
                             height: Math.min(Math.abs(model.modelData.price) * graph.pxPerUnit, parent.height)
                             radius: Math.min(3, width / 2)
                             color: graph.barColor(model.modelData.price)
-                            border.width: index === graph.nowIndex ? 2 : 0
+                            // "Now" highlight: a slightly emphasized border
+                            // on the current bar (the axis no longer carries
+                            // a separate marker dot on top of the hour label)
+                            border.width: index === graph.nowIndex ? 3 : 0
                             border.color: Theme.primaryColor
                         }
                     }
@@ -255,6 +261,22 @@ Item {
                         if (graph.bars[i].start.getMinutes() === 0)
                             dashedV(gridCol, (i + 0.5) * graph.barWidth, 3, 5)
                     }
+                    // Day change: a solid vertical line at the left edge
+                    // of each new day's first bar (midnight), so the day
+                    // boundary is visible in the plot, not only on the axis
+                    ctx.lineWidth = 2
+                    ctx.strokeStyle = Theme.primaryColor
+                    for (var j = 0; j < graph.bars.length; ++j) {
+                        var st = graph.bars[j].start
+                        if (st.getHours() === 0 && st.getMinutes() === 0) {
+                            var mx = j * graph.barWidth
+                            ctx.beginPath()
+                            ctx.moveTo(mx, 0)
+                            ctx.lineTo(mx, height)
+                            ctx.stroke()
+                        }
+                    }
+                    ctx.lineWidth = 1
                     // Threshold lines on top, colored
                     dashedH(graph.barColor(graph.cheapThreshold), graph.cheapThreshold, 4, 4)
                     dashedH(graph.barColor(graph.expensiveThreshold), graph.expensiveThreshold, 4, 4)
@@ -290,28 +312,33 @@ Item {
                 model: graph.hourTicks
 
                 Label {
+                    id: axisLabel
                     visible: modelData.i < graph.bars.length
-                    x: graph.barX(modelData.i) + graph.barWidth / 2 - width / 2
+                    // Center on the tick, but never let the label run past
+                    // the axis edges (e.g. midnight as the first bar)
+                    x: Math.max(0, Math.min(graph.barX(modelData.i) + graph.barWidth / 2 - width / 2,
+                                             axisRow.width - width))
                     y: 0
-                    text: modelData.day !== ""
+                    readonly property string fullText: modelData.day !== ""
                           ? "00 " + modelData.day
                           : ("0" + modelData.hour).slice(-2)
+                    // The midnight label carries the weekday ("00 Su"):
+                    // drop the "00" if it would not fit between the
+                    // neighbouring hour labels on a narrow screen
+                    text: measurer.width <= graph.hourLabelSpacing - 2 ? fullText
+                          : (modelData.day !== "" ? modelData.day : fullText)
                     color: Theme.secondaryColor
                     font.pixelSize: Theme.fontSizeTiny
+
+                    Text {
+                        id: measurer
+                        visible: false
+                        text: axisLabel.fullText
+                        font.pixelSize: Theme.fontSizeTiny
+                    }
                 }
             }
 
-            // "Now" marker under the axis, scrolling with the bars
-            Rectangle {
-                visible: graph.nowIndex >= 0 && graph.nowIndex < graph.bars.length
-                x: graph.barX(graph.nowIndex) + graph.barWidth / 2 - 4
-                y: axisRow.height / 2 - 4
-                width: 8
-                height: 8
-                radius: 1
-                rotation: 45
-                color: Theme.primaryColor
-            }
         }
     }
 }
