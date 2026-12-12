@@ -10,14 +10,14 @@ BuildArch:  noarch
 # << macros
 
 Summary:    Events View widget registration for Sähkönseuranta
-Version:    1.2.0
+Version:    1.2.1
 Release:    1
 Group:      Qt/Qt
 License:    AGPL-3.0-or-later
 URL:        https://github.com/Zesseth/Sahkonseuranta
 Source0:    %{name}-%{version}.tar.bz2
 Source100:  harbour-sahkonseuranta-widget.yaml
-Requires:   harbour-sahkonseuranta >= 1.2.0
+Requires:   harbour-sahkonseuranta >= 1.2.1
 
 %description
 Registers the Sähkönseuranta Events View widget with Lipstick.
