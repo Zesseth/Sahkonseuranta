@@ -135,7 +135,7 @@ SAHKONSEURANTA_TEST_BOTTOM_INSET=96 sailfish-qml harbour-sahkonseuranta
 
 - [ ] With `SAHKONSEURANTA_TEST_BOTTOM_INSET=96` (roughly the phone's
       bottom gesture strip): the whole chart, x-axis hour labels and
-      the "now" diamond are fully visible above the simulated bottom
+      the highlighted current bar are fully visible above the simulated bottom
       edge — this is the acceptance check for issue #31 in the emulator
 - [ ] Sanity check that the hook reproduces the original bug: build
       `main` (before the fix), run with the same env var, and confirm

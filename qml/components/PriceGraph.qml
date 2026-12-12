@@ -205,7 +205,10 @@ Item {
                             height: Math.min(Math.abs(model.modelData.price) * graph.pxPerUnit, parent.height)
                             radius: Math.min(3, width / 2)
                             color: graph.barColor(model.modelData.price)
-                            border.width: index === graph.nowIndex ? 2 : 0
+                            // "Now" highlight: a slightly emphasized border
+                            // on the current bar (the axis no longer carries
+                            // a separate marker dot on top of the hour label)
+                            border.width: index === graph.nowIndex ? 3 : 0
                             border.color: Theme.primaryColor
                         }
                     }
@@ -320,17 +323,6 @@ Item {
                 }
             }
 
-            // "Now" marker under the axis, scrolling with the bars
-            Rectangle {
-                visible: graph.nowIndex >= 0 && graph.nowIndex < graph.bars.length
-                x: graph.barX(graph.nowIndex) + graph.barWidth / 2 - 4
-                y: axisRow.height / 2 - 4
-                width: 8
-                height: 8
-                radius: 1
-                rotation: 45
-                color: Theme.primaryColor
-            }
         }
     }
 }
