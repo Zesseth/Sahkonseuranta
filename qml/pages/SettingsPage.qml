@@ -119,6 +119,15 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
+                wrapMode: Text.WordWrap
+                text: qsTr("Kaikki hinnat sisältävät arvonlisäveron (ALV 25,5 %). Hintoihin ei sisälly verkkoyhtiön siirtomaksuja eikä sähköveroa.")
+                color: Theme.secondaryColor
+                font.pixelSize: Theme.fontSizeSmall
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
                 text: "<a href=\"https://github.com/Zesseth/Sahkonseuranta\">GitHub</a>"
                 color: Theme.highlightColor
                 linkColor: Theme.primaryColor
