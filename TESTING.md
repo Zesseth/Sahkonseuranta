@@ -45,7 +45,8 @@ qmake settings_test.pro -o Makefile.settings_test && make -f Makefile.settings_t
 ### Acceptance criteria
 
 - PriceFetcher: `16 checks, 0 failures`
-- Settings: `17 checks, 0 failures`
+- Settings: `21 checks, 0 failures` (includes on-disk assertions right
+  after each save, regression for #47)
 - Exit code 0 (no crash, no assertion failure)
 
 The PriceFetcher test needs a network connection. If the API is down,

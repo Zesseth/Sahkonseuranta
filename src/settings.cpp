@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "settings.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QSettings>
 #include <QStandardPaths>
@@ -112,4 +113,8 @@ void Settings::save()
     s.setValue(QString::fromLatin1(kKeyCheap), m_cheap);
     s.setValue(QString::fromLatin1(kKeyExpensive), m_expensive);
     s.setValue(QString::fromLatin1(kKeyResolution), m_resolution);
+    s.sync();
+    if (s.status() != QSettings::NoError)
+        qWarning() << "Settings: failed to write" << s.fileName()
+                   << "status" << s.status();
 }

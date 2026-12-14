@@ -61,6 +61,14 @@ int main(int argc, char *argv[])
     s.setResolution(0);
     check(s.resolution() == 60, "invalid resolution 0 rejected");
 
+    QFile f(Settings::settingsFilePath(org, appl));
+    check(f.open(QIODevice::ReadOnly), "settings file exists on disk after save");
+    const QByteArray ini = f.readAll();
+    f.close();
+    check(ini.contains("cheapThreshold=0"), "cheap threshold on disk after save");
+    check(ini.contains("expensiveThreshold=8"), "expensive threshold on disk after save");
+    check(ini.contains("resolution=60"), "resolution on disk after save");
+
     // A fresh instance must read back the persisted values.
     Settings s2(nullptr, org, appl);
     check(s2.cheapThreshold() == 0.0, "cheap threshold persisted");
