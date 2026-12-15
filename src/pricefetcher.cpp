@@ -11,11 +11,21 @@
 #include <QTimer>
 #include <algorithm>
 
+#ifdef Q_OS_LINUX
+#include <QSocketNotifier>
+#include <cerrno>
+#include <cstdint>
+#include <sys/timerfd.h>
+#include <unistd.h>
+#endif
+
 namespace {
 const char *kLatestPricesUrl = "https://api.porssisahko.net/v2/latest-prices.json";
 // Abort a request that has not finished within this time so a hung
 // connection cannot leave the app stuck in the loading state
 const int kRequestTimeoutMs = 20 * 1000;
+// A fetch that fails in the background is retried once after this long
+const int kBackgroundRetryMs = 60 * 1000;
 // The spot price changes at each quarter-hour boundary; fetch a few
 // seconds after it so the app always has the new period's price
 const int kBoundaryOffsetMs = 5 * 1000;
@@ -61,25 +71,152 @@ const int kMaxRefreshMs = 15 * 60 * 1000 + kBoundaryOffsetMs;
 }
 
 PriceFetcher::PriceFetcher(QObject *parent)
+    : PriceFetcher(parent, true)
+{
+}
+
+PriceFetcher::PriceFetcher(QObject *parent, bool useSuspendAwareTimer)
     : QObject(parent)
     , m_nam(new QNetworkAccessManager(this))
+    , m_useSuspendAwareTimer(useSuspendAwareTimer)
 {
     m_refreshTimer = new QTimer(this);
     m_refreshTimer->setSingleShot(true);
-    connect(m_refreshTimer, &QTimer::timeout, this, &PriceFetcher::refresh);
+    m_refreshTimer->setTimerType(Qt::PreciseTimer);
+    connect(m_refreshTimer, &QTimer::timeout, this, [this]() {
+        if (m_applicationActive)
+            refresh();
+        else
+            onBackgroundTimeout();
+    });
     scheduleNextRefresh();
 }
 
-void PriceFetcher::setAutoRefreshEnabled(bool enabled)
+PriceFetcher::~PriceFetcher()
 {
-    m_autoRefresh = enabled;
-    if (!enabled) {
-        m_refreshTimer->stop();
+    stopBackgroundTimer();
+}
+
+void PriceFetcher::setApplicationActive(bool active)
+{
+    // Inactive, hidden and suspended can all arrive in succession.
+    // Only restart the timer when crossing the foreground boundary.
+    if (m_applicationActive == active)
+        return;
+    m_applicationActive = active;
+    if (!active) {
+        applyBackgroundSchedule();
         return;
     }
     // Fetch as soon as the app activates, then realign the auto-refresh
     // to the quarter-hour boundaries from there
-    refresh();
+    stopBackgroundTimer();
+    if (m_reply)
+        scheduleNextRefresh(); // An in-flight catch-up already counts as the activation fetch.
+    else
+        refresh();
+}
+
+void PriceFetcher::setBackgroundMinutes(int minutes)
+{
+    if (minutes != 0 && minutes != 15 && minutes != 30 && minutes != 60)
+        return;
+    if (m_backgroundMinutes == minutes)
+        return;
+    m_backgroundMinutes = minutes;
+    // A change made while the app is in the background takes effect
+    // on the timer right away; while active the value is only
+    // remembered until the app next goes to the background
+    if (!m_applicationActive)
+        applyBackgroundSchedule();
+}
+
+int PriceFetcher::backgroundBoundaryDelayMs(const QTime &time, int minutes)
+{
+    const int intervalMs = minutes * 60 * 1000;
+    const int msIntoInterval = QTime(0, 0).msecsTo(time) % intervalMs;
+    return intervalMs - msIntoInterval + kBoundaryOffsetMs;
+}
+
+void PriceFetcher::applyBackgroundSchedule(BackgroundRefresh kind)
+{
+    m_refreshTimer->stop();
+    if (m_backgroundMinutes == 0) {
+        stopBackgroundTimer();
+        return;
+    }
+
+    m_scheduledBackgroundRefresh = kind;
+    const int delayMs = kind == BackgroundRefresh::Retry ? kBackgroundRetryMs
+            : backgroundBoundaryDelayMs(QTime::currentTime(), m_backgroundMinutes);
+
+#ifdef Q_OS_LINUX
+    // BOOTTIME includes time spent suspended, but unlike BOOTTIME_ALARM
+    // it does not wake the device. An overdue timer is readable on resume.
+    if (m_useSuspendAwareTimer && m_backgroundTimerFd < 0) {
+        m_backgroundTimerFd = timerfd_create(CLOCK_BOOTTIME, TFD_CLOEXEC | TFD_NONBLOCK);
+        if (m_backgroundTimerFd >= 0) {
+            m_backgroundNotifier = new QSocketNotifier(m_backgroundTimerFd, QSocketNotifier::Read, this);
+            connect(m_backgroundNotifier, &QSocketNotifier::activated, this, [this](int fd) {
+                std::uint64_t expirations;
+                ssize_t size;
+                do {
+                    size = read(fd, &expirations, sizeof(expirations));
+                } while (size < 0 && errno == EINTR);
+                if (size == static_cast<ssize_t>(sizeof(expirations)))
+                    onBackgroundTimeout();
+            });
+        }
+    }
+    if (m_backgroundTimerFd >= 0) {
+        itimerspec timer = {};
+        timer.it_value.tv_sec = delayMs / 1000;
+        timer.it_value.tv_nsec = (delayMs % 1000) * 1000000;
+        // One shot: after resume, realign to the next boundary instead
+        // of replaying the boundaries missed during suspension.
+        if (timerfd_settime(m_backgroundTimerFd, 0, &timer, nullptr) == 0)
+            return;
+        stopBackgroundTimer();
+    }
+#endif
+
+    // Keep ordinary background refresh if a boot-time timer is unavailable.
+    m_refreshTimer->start(delayMs);
+}
+
+void PriceFetcher::onBackgroundTimeout()
+{
+    if (m_applicationActive || m_backgroundMinutes == 0)
+        return;
+    if (m_reply) {
+        applyBackgroundSchedule();
+        return;
+    }
+    startRefresh(m_scheduledBackgroundRefresh);
+}
+
+void PriceFetcher::scheduleBackgroundRetry(BackgroundRefresh failedKind)
+{
+    // Each ordinary request gets one retry. A retry already has the
+    // next ordinary boundary armed by startRefresh().
+    if (!m_applicationActive && m_backgroundMinutes > 0
+        && failedKind == BackgroundRefresh::Ordinary)
+        applyBackgroundSchedule(BackgroundRefresh::Retry);
+}
+
+void PriceFetcher::stopBackgroundTimer()
+{
+#ifdef Q_OS_LINUX
+    if (m_backgroundNotifier) {
+        m_backgroundNotifier->setEnabled(false);
+        m_backgroundNotifier->deleteLater();
+        m_backgroundNotifier = nullptr;
+    }
+    if (m_backgroundTimerFd >= 0) {
+        close(m_backgroundTimerFd);
+        m_backgroundTimerFd = -1;
+    }
+#endif
 }
 
 void PriceFetcher::scheduleNextRefresh()
@@ -100,6 +237,7 @@ void PriceFetcher::scheduleNextRefresh()
 bool PriceFetcher::loading() const { return m_loading; }
 bool PriceFetcher::hasData() const { return !m_prices.isEmpty(); }
 QString PriceFetcher::errorString() const { return m_error; }
+QDateTime PriceFetcher::lastRefresh() const { return m_lastRefresh; }
 QVariantList PriceFetcher::prices() const { return m_prices; }
 QVariantList PriceFetcher::bars() const { return m_bars; }
 QVariantList PriceFetcher::allBars() const { return m_allBars; }
@@ -143,16 +281,25 @@ void PriceFetcher::setResolution(int res)
     if (m_resolution == res)
         return;
     m_resolution = res;
-    buildBars();
+    const QDateTime now = QDateTime::currentDateTime();
+    buildBars(now, currentRawPrice(now));
     emit resolutionChanged();
 }
 
 void PriceFetcher::refresh()
 {
+    startRefresh(BackgroundRefresh::Ordinary);
+}
+
+void PriceFetcher::startRefresh(BackgroundRefresh kind)
+{
     // Schedule the next fetch up front so even a failing or timing-out
-    // request leaves the next quarter-boundary attempt in place
-    if (m_autoRefresh)
+    // request leaves the next attempt in place: boundary-aligned while
+    // active, on the sparse interval (if enabled) while in the background
+    if (m_applicationActive)
         scheduleNextRefresh();
+    else
+        applyBackgroundSchedule();
 
     // A refresh supersedes an in-flight request instead of being
     // silently ignored, so a manual "Päivitä" always starts a fetch
@@ -164,6 +311,7 @@ void PriceFetcher::refresh()
         setLoading(false);
     }
 
+    m_requestKind = kind;
     setLoading(true);
 
     QNetworkRequest req(QUrl(QString::fromLatin1(kLatestPricesUrl)));
@@ -189,10 +337,12 @@ void PriceFetcher::onFinished()
     QNetworkReply *reply = m_reply;
     m_reply = nullptr;
     reply->deleteLater();
+    const BackgroundRefresh finishedKind = m_requestKind;
 
     if (reply->error() != QNetworkReply::NoError) {
         setErrorString(QStringLiteral("Verkkovirhe"));
         setLoading(false);
+        scheduleBackgroundRetry(finishedKind);
         return;
     }
     QByteArray data = reply->readAll();
@@ -200,20 +350,28 @@ void PriceFetcher::onFinished()
     if (!doc.isObject()) {
         setErrorString(QStringLiteral("Virheellinen vastaus"));
         setLoading(false);
+        scheduleBackgroundRetry(finishedKind);
         return;
     }
-    QJsonArray arr = doc.object().value(QStringLiteral("prices")).toArray();
+    updatePrices(doc.object().value(QStringLiteral("prices")).toArray(),
+                 QDateTime::currentDateTime());
+}
+
+void PriceFetcher::updatePrices(const QJsonArray &prices, const QDateTime &now)
+{
     m_prices.clear();
-    for (const QJsonValue &v : arr) {
+    for (const QJsonValue &v : prices) {
         QJsonObject o = v.toObject();
         QDateTime start = QDateTime::fromString(o.value(QStringLiteral("startDate")).toString(), Qt::ISODate);
         if (!start.isValid())
             continue;
         start.setTimeSpec(Qt::UTC);
         QDateTime end = QDateTime::fromString(o.value(QStringLiteral("endDate")).toString(), Qt::ISODate);
-        if (!end.isValid())
+        if (!end.isValid() || !o.value(QStringLiteral("price")).isDouble())
             continue;
         end.setTimeSpec(Qt::UTC);
+        if (end <= start)
+            continue;
         QVariantMap entry;
         entry.insert(QStringLiteral("price"), o.value(QStringLiteral("price")).toDouble());
         entry.insert(QStringLiteral("start"), start.toLocalTime());
@@ -223,8 +381,15 @@ void PriceFetcher::onFinished()
 
     setErrorString(QString());
     setLoading(false);
-    buildBars();
+    const QVariantMap currentPrice = currentRawPrice(now);
+    buildBars(now, currentPrice);
 
+    // A chart bar (especially an hourly average) can span a data gap.
+    // Only the raw half-open price ranges establish current coverage.
+    if (!currentPrice.isEmpty()) {
+        m_lastRefresh = now;
+        emit lastRefreshChanged();
+    }
     emit pricesChanged();
 }
 
@@ -268,7 +433,18 @@ QVariantList aggregateHourly(const QVariantList &in)
 }
 }
 
-void PriceFetcher::buildBars()
+QVariantMap PriceFetcher::currentRawPrice(const QDateTime &now) const
+{
+    for (const QVariant &value : m_prices) {
+        const QVariantMap entry = value.toMap();
+        if (entry.value(QStringLiteral("start")).toDateTime() <= now
+            && now < entry.value(QStringLiteral("end")).toDateTime())
+            return entry;
+    }
+    return QVariantMap();
+}
+
+void PriceFetcher::buildBars(const QDateTime &now, const QVariantMap &currentRawPrice)
 {
     m_bars.clear();
     m_allBars.clear();
@@ -287,7 +463,6 @@ void PriceFetcher::buildBars()
         return;
     }
 
-    QDateTime now = QDateTime::currentDateTime();
     QDate day = now.date();
 
     // Everything the API returned, in ascending time order
@@ -311,16 +486,7 @@ void PriceFetcher::buildBars()
     if (m_resolution == 60)
         dayPrices = aggregateHourly(dayPrices);
 
-    m_currentPrice = 0.0;
-    for (int i = 0; i < m_prices.size(); ++i) {
-        QVariantMap entry = m_prices.at(i).toMap();
-        QDateTime start = entry.value(QStringLiteral("start")).toDateTime();
-        QDateTime end = entry.value(QStringLiteral("end")).toDateTime();
-        if (start <= now && now < end) {
-            m_currentPrice = entry.value(QStringLiteral("price")).toDouble();
-            break;
-        }
-    }
+    m_currentPrice = currentRawPrice.value(QStringLiteral("price")).toDouble();
 
     for (int i = 0; i < dayPrices.size(); ++i) {
         QVariantMap entry = dayPrices.at(i).toMap();

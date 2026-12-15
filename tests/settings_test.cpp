@@ -2,7 +2,9 @@
 #include "settings.h"
 #include <QCoreApplication>
 #include <QFile>
+#include <QFileInfo>
 #include <QSettings>
+#include <QTemporaryDir>
 #include <cstdio>
 #include <cstdlib>
 
@@ -26,16 +28,19 @@ int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
 
-    // Test-scoped QSettings so the real app configuration is untouched.
-    const QString org = QStringLiteral("sahkonseuranta-test");
+    QTemporaryDir config;
+    if (!config.isValid())
+        return 1;
+    qputenv("XDG_CONFIG_HOME", QFile::encodeName(config.path()));
+    const QString org = QFileInfo(config.path()).fileName();
     const QString appl = QStringLiteral("settings-test");
-    QFile::remove(Settings::settingsFilePath(org, appl));
 
     Settings s(nullptr, org, appl);
     check(s.cheapThreshold() == 5.0, "default cheap threshold is 5.0");
     check(s.expensiveThreshold() == 10.0, "default expensive threshold is 10.0");
     check(s.resolution() == 15, "default resolution is 15 min");
     check(s.notificationsEnabled() == false, "default notificationsEnabled is false (default off, issue #51)");
+    check(s.backgroundMinutes() == 0, "background refresh is off by default");
 
     s.setCheapThreshold(4.5);
     check(s.cheapThreshold() == 5.0, "cheap threshold rounds to whole cents");
@@ -62,6 +67,20 @@ int main(int argc, char *argv[])
     s.setResolution(0);
     check(s.resolution() == 60, "invalid resolution 0 rejected");
 
+    s.setBackgroundMinutes(5);
+    check(s.backgroundMinutes() == 0, "removed background interval 5 rejected");
+    s.setBackgroundMinutes(30);
+    check(s.backgroundMinutes() == 30, "background interval 30 accepted");
+    s.setBackgroundMinutes(15);
+    check(s.backgroundMinutes() == 15, "background interval 15 accepted");
+    s.setBackgroundMinutes(60);
+    check(s.backgroundMinutes() == 60, "background interval 60 accepted");
+    s.setBackgroundMinutes(7);
+    check(s.backgroundMinutes() == 60, "invalid background interval 7 leaves the value unchanged");
+    s.setBackgroundMinutes(0);
+    check(s.backgroundMinutes() == 0, "background refresh can be switched off again");
+    s.setBackgroundMinutes(15);
+
     s.setNotificationsEnabled(true);
     check(s.notificationsEnabled() == true, "notificationsEnabled set to true");
     s.setNotificationsEnabled(true);
@@ -83,15 +102,26 @@ int main(int argc, char *argv[])
     check(ini.contains("resolution=60"), "resolution on disk after save (#47)");
     check(ini.contains("notificationsEnabled=true"), "notificationsEnabled on disk after save (#51+#47)");
 
+    check(ini.contains("backgroundMinutes=15"), "background interval on disk after save");
+
     // A fresh instance must read back the persisted values.
     Settings s2(nullptr, org, appl);
     check(s2.cheapThreshold() == 0.0, "cheap threshold persisted");
     check(s2.expensiveThreshold() == 8.0, "expensive threshold persisted");
     check(s2.resolution() == 60, "resolution persisted");
     check(s2.notificationsEnabled() == true, "notificationsEnabled persisted");
+    check(s2.backgroundMinutes() == 15, "background interval persisted");
+
+
+    {
+        QSettings oldConfig(Settings::settingsFilePath(org, appl), QSettings::IniFormat);
+        oldConfig.setValue("backgroundMinutes", 5);
+        oldConfig.sync();
+    }
+    Settings oldSettings(nullptr, org, appl);
+    check(oldSettings.backgroundMinutes() == 0, "old 5 minute setting loads as off");
 
     QFile::remove(Settings::settingsFilePath(org, appl));
-
     printf("\n%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

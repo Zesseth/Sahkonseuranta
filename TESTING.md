@@ -22,7 +22,14 @@ the Silica UI, so they can be compiled and tested in any Qt5 environment
    - there are exactly 24 bars
    - the first bar starts at 00:00
    - the displayed price equals the ongoing hour's average bar
-4. Prints price now / average / min / max for manual inspection
+4. Verifies clock-aligned inactive refresh at exact boundaries, retry
+   behavior, and single catch-up dispatch on delayed timer delivery. The
+   test forces the `QTimer` backend and also exercises the normal Linux
+   path, which may fall back to `QTimer` if `timerfd` is unavailable.
+5. Verifies raw half-open coverage and gaps at hourly chart resolution
+   without the network. A live fetch also checks that `lastRefresh` is
+   set with inactive refresh off.
+6. Prints price now / average / min / max for manual inspection.
 
 ### Settings test (`tests/settings_test.cpp`)
 
@@ -31,7 +38,9 @@ the Silica UI, so they can be compiled and tested in any Qt5 environment
 2. Verifies that the expensive threshold is clamped to the cheap
    threshold and that negative values are rejected
 3. Verifies that only 15 and 60 minute resolutions are accepted
-4. Verifies persistence: a fresh instance reads back saved values
+4. Verifies that background refresh is off by default and accepts only
+   0, 15, 30 and 60 minutes (a saved 5-minute value loads as off)
+5. Verifies persistence: a fresh instance reads back saved values
    (the test uses its own QSettings scope, not the real app config)
 
 ### Running (e.g. Debian + qtbase5-dev)
@@ -39,6 +48,7 @@ the Silica UI, so they can be compiled and tested in any Qt5 environment
 ```bash
 cd tests
 qmake tests.pro -o Makefile && make && ./pricefetcher_test
+./pricefetcher_test --offline  # timing, retry and freshness fixtures only
 qmake settings_test.pro -o Makefile.settings_test && make -f Makefile.settings_test && ./settings_test
 ```
 
@@ -67,15 +77,16 @@ errors are what matter here.
 
 ### Acceptance criteria
 
-- PriceFetcher: `27 checks, 0 failures`
-- Settings: `27 checks, 0 failures` (incl. notificationsEnabled
-  default/persist, issue #51, and on-disk assertions for all four keys
-  right after save as a #47 regression: save() must sync() synchronously)
+- PriceFetcher: 0 failures (39 offline checks on Linux; live checks vary
+  depending on the API response)
+- Settings: `37 checks, 0 failures`, including the on-disk settings flush
+  check and the background interval setting
 - QML levels test: all functions pass
 - Exit code 0 (no crash, no assertion failure)
 
-The PriceFetcher test needs a network connection. If the API is down,
-the test prints `TIMEOUT` — run it again later.
+The full PriceFetcher test needs a network connection. If the API is
+unavailable, it prints `TIMEOUT`; run it again later or use `--offline`
+for the deterministic checks.
 
 ### Test runs on record
 
@@ -191,6 +202,13 @@ sfdk emulator --armv7hl   # or the x86 VM
          scrolls sideways; tomorrow's bars are reachable by scrolling
    - [ ] Cover shows the ball and the current price while the app is in
          the background
+   - [ ] Cover shows the date and time of the last fetch with a current
+         price in its bottom-right corner (also with background refresh off)
+   - [ ] Settings -> "Taustapäivitys" -> "Päivitysväli" defaults to
+         "Pois käytöstä" and persists after restarting the app
+   - [ ] With "15 min", leave the app inactive while the emulator is
+         awake: the cover should update just after a quarter-hour boundary.
+         Check that inactive refresh does not generate price-level alerts.
    - [ ] Airplane mode: "Päivitä" shows an error instead of crashing
    - [ ] Settings -> "Tietoja" shows the price note: prices include VAT
          (ALV 25.5 %) but not the grid company's transfer fees or electricity
@@ -244,11 +262,29 @@ Additionally on hardware:
 - [ ] Launcher icon renders correctly (86x86)
 - [ ] Chart is readable in direct sunlight (Ambience colors)
 - [ ] Mobile data: fetching survives a slow network
-- [ ] Memory stays stable across the 30-minute auto-refresh cycle
+- [ ] Memory stays stable across multiple quarter-hour auto-refresh cycles
 - [ ] Sailjail: the app requests only the `Internet` permission
 - [ ] Settings survive a device reboot (QSettings is written inside
       the sandboxed config directory)
-- [ ] No leftover background process after closing via the Home key
+- [ ] No leftover background process after closing the app from its cover
+
+### Inactive refresh across hardware suspend (pending)
+
+1. Enable the 15-minute interval. With networking available, wait for a
+   successful fetch and minimize the app so its cover is visible.
+2. Lock the phone and leave it suspended for longer than the interval
+   (ideally across multiple quarter-hour boundaries). Do not reopen the app.
+3. Wake and unlock to the cover view, without activating the app. Check that
+   the cover timestamp updates once and, using a request trace, verify one
+   catch-up fetch after wake, not one fetch per missed boundary. If the first
+   request fails while networking returns, expect at most one retry after
+   about a minute. Verify the next ordinary fetch returns to a quarter-hour
+   boundary and that an inactive fetch does not generate a level notification.
+4. Repeat with the setting off: there should be no catch-up while the app
+   stays inactive, and a fetch should start when the app is activated.
+
+This hardware check is not covered by the emulator or the delayed-timer
+fixtures.
 
 ## 5. Before a Jolla Store release
 
