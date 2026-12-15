@@ -11,11 +11,21 @@
 #include <QTimer>
 #include <algorithm>
 
+#ifdef Q_OS_LINUX
+#include <QSocketNotifier>
+#include <cerrno>
+#include <cstdint>
+#include <sys/timerfd.h>
+#include <unistd.h>
+#endif
+
 namespace {
 const char *kLatestPricesUrl = "https://api.porssisahko.net/v2/latest-prices.json";
 // Abort a request that has not finished within this time so a hung
 // connection cannot leave the app stuck in the loading state
 const int kRequestTimeoutMs = 20 * 1000;
+// A fetch that fails in the background is retried once after this long
+const int kBackgroundRetrySeconds = 60;
 // The spot price changes at each quarter-hour boundary; fetch a few
 // seconds after it so the app always has the new period's price
 const int kBoundaryOffsetMs = 5 * 1000;
@@ -70,16 +80,112 @@ PriceFetcher::PriceFetcher(QObject *parent)
     scheduleNextRefresh();
 }
 
-void PriceFetcher::setAutoRefreshEnabled(bool enabled)
+PriceFetcher::~PriceFetcher()
 {
-    m_autoRefresh = enabled;
-    if (!enabled) {
-        m_refreshTimer->stop();
+    stopBackgroundTimer();
+}
+
+void PriceFetcher::setApplicationActive(bool active)
+{
+    // Inactive, hidden and suspended can all arrive in succession.
+    // Only restart the timer when crossing the foreground boundary.
+    if (m_applicationActive == active)
+        return;
+    m_applicationActive = active;
+    if (!active) {
+        applyBackgroundSchedule();
         return;
     }
     // Fetch as soon as the app activates, then realign the auto-refresh
     // to the quarter-hour boundaries from there
+    m_backgroundRetried = false;
+    stopBackgroundTimer();
     refresh();
+}
+
+void PriceFetcher::setBackgroundMinutes(int minutes)
+{
+    if (minutes != 0 && minutes != 5 && minutes != 15 && minutes != 30 && minutes != 60)
+        return;
+    if (m_backgroundMinutes == minutes)
+        return;
+    m_backgroundMinutes = minutes;
+    // A change made while the app is in the background takes effect
+    // on the timer right away; while active the value is only
+    // remembered until the app next goes to the background
+    if (!m_applicationActive)
+        applyBackgroundSchedule();
+}
+
+void PriceFetcher::applyBackgroundSchedule(int delaySeconds)
+{
+    m_refreshTimer->stop();
+    if (m_backgroundMinutes == 0) {
+        stopBackgroundTimer();
+        return;
+    }
+
+#ifdef Q_OS_LINUX
+    const int seconds = delaySeconds > 0 ? delaySeconds : m_backgroundMinutes * 60;
+
+    // BOOTTIME includes time spent suspended, but unlike BOOTTIME_ALARM
+    // it does not wake the device. An overdue timer is readable on resume.
+    if (m_backgroundTimerFd < 0) {
+        m_backgroundTimerFd = timerfd_create(CLOCK_BOOTTIME, TFD_CLOEXEC | TFD_NONBLOCK);
+        if (m_backgroundTimerFd >= 0) {
+            m_backgroundNotifier = new QSocketNotifier(m_backgroundTimerFd, QSocketNotifier::Read, this);
+            connect(m_backgroundNotifier, &QSocketNotifier::activated, this, [this](int fd) {
+                std::uint64_t expirations;
+                ssize_t size;
+                do {
+                    size = read(fd, &expirations, sizeof(expirations));
+                } while (size < 0 && errno == EINTR);
+                if (size == static_cast<ssize_t>(sizeof(expirations)) && !m_applicationActive
+                    && m_backgroundMinutes > 0)
+                    refresh();
+            });
+        }
+    }
+    if (m_backgroundTimerFd >= 0) {
+        itimerspec timer = {};
+        timer.it_value.tv_sec = seconds;
+        // One shot: refresh() rearms from now, so a long sleep produces
+        // a single catch-up request, not one for every missed interval.
+        if (timerfd_settime(m_backgroundTimerFd, 0, &timer, nullptr) == 0)
+            return;
+        stopBackgroundTimer();
+    }
+#endif
+
+    // Keep ordinary background refresh if a boot-time timer is unavailable.
+    m_refreshTimer->start(seconds * 1000);
+}
+
+void PriceFetcher::scheduleBackgroundRetry()
+{
+    // Typically the first fetch after a resume fails because the network
+    // is still coming back. Try once more soon instead of waiting for
+    // the whole interval; a second failure waits for the normal interval
+    // (already armed by refresh()).
+    if (m_applicationActive || m_backgroundMinutes == 0 || m_backgroundRetried)
+        return;
+    m_backgroundRetried = true;
+    applyBackgroundSchedule(std::min(kBackgroundRetrySeconds, m_backgroundMinutes * 60));
+}
+
+void PriceFetcher::stopBackgroundTimer()
+{
+#ifdef Q_OS_LINUX
+    if (m_backgroundNotifier) {
+        m_backgroundNotifier->setEnabled(false);
+        m_backgroundNotifier->deleteLater();
+        m_backgroundNotifier = nullptr;
+    }
+    if (m_backgroundTimerFd >= 0) {
+        close(m_backgroundTimerFd);
+        m_backgroundTimerFd = -1;
+    }
+#endif
 }
 
 void PriceFetcher::scheduleNextRefresh()
@@ -100,6 +206,7 @@ void PriceFetcher::scheduleNextRefresh()
 bool PriceFetcher::loading() const { return m_loading; }
 bool PriceFetcher::hasData() const { return !m_prices.isEmpty(); }
 QString PriceFetcher::errorString() const { return m_error; }
+QDateTime PriceFetcher::lastRefresh() const { return m_lastRefresh; }
 QVariantList PriceFetcher::prices() const { return m_prices; }
 QVariantList PriceFetcher::bars() const { return m_bars; }
 QVariantList PriceFetcher::allBars() const { return m_allBars; }
@@ -150,9 +257,12 @@ void PriceFetcher::setResolution(int res)
 void PriceFetcher::refresh()
 {
     // Schedule the next fetch up front so even a failing or timing-out
-    // request leaves the next quarter-boundary attempt in place
-    if (m_autoRefresh)
+    // request leaves the next attempt in place: boundary-aligned while
+    // active, on the sparse interval (if enabled) while in the background
+    if (m_applicationActive)
         scheduleNextRefresh();
+    else
+        applyBackgroundSchedule();
 
     // A refresh supersedes an in-flight request instead of being
     // silently ignored, so a manual "Päivitä" always starts a fetch
@@ -193,6 +303,7 @@ void PriceFetcher::onFinished()
     if (reply->error() != QNetworkReply::NoError) {
         setErrorString(QStringLiteral("Verkkovirhe"));
         setLoading(false);
+        scheduleBackgroundRetry();
         return;
     }
     QByteArray data = reply->readAll();
@@ -200,6 +311,7 @@ void PriceFetcher::onFinished()
     if (!doc.isObject()) {
         setErrorString(QStringLiteral("Virheellinen vastaus"));
         setLoading(false);
+        scheduleBackgroundRetry();
         return;
     }
     QJsonArray arr = doc.object().value(QStringLiteral("prices")).toArray();
@@ -225,6 +337,12 @@ void PriceFetcher::onFinished()
     setLoading(false);
     buildBars();
 
+    m_backgroundRetried = false;
+    // Only a fetch that yields a current price counts as a refresh
+    if (m_nowIndex >= 0) {
+        m_lastRefresh = QDateTime::currentDateTime();
+        emit lastRefreshChanged();
+    }
     emit pricesChanged();
 }
 

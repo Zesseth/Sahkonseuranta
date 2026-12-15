@@ -35,6 +35,7 @@ int main(int argc, char *argv[])
     check(s.cheapThreshold() == 5.0, "default cheap threshold is 5.0");
     check(s.expensiveThreshold() == 10.0, "default expensive threshold is 10.0");
     check(s.resolution() == 15, "default resolution is 15 min");
+    check(s.backgroundMinutes() == 0, "background refresh is off by default");
 
     s.setCheapThreshold(4.5);
     check(s.cheapThreshold() == 5.0, "cheap threshold rounds to whole cents");
@@ -61,11 +62,27 @@ int main(int argc, char *argv[])
     s.setResolution(0);
     check(s.resolution() == 60, "invalid resolution 0 rejected");
 
+    s.setBackgroundMinutes(10);
+    check(s.backgroundMinutes() == 0, "invalid background interval 10 rejected");
+    s.setBackgroundMinutes(30);
+    check(s.backgroundMinutes() == 30, "background interval 30 accepted");
+    s.setBackgroundMinutes(15);
+    check(s.backgroundMinutes() == 15, "background interval 15 accepted");
+    s.setBackgroundMinutes(60);
+    check(s.backgroundMinutes() == 60, "background interval 60 accepted");
+    s.setBackgroundMinutes(7);
+    check(s.backgroundMinutes() == 60, "invalid background interval 7 leaves the value unchanged");
+    s.setBackgroundMinutes(0);
+    check(s.backgroundMinutes() == 0, "background refresh can be switched off again");
+    s.setBackgroundMinutes(5);
+    check(s.backgroundMinutes() == 5, "background interval 5 accepted");
+
     // A fresh instance must read back the persisted values.
     Settings s2(nullptr, org, appl);
     check(s2.cheapThreshold() == 0.0, "cheap threshold persisted");
     check(s2.expensiveThreshold() == 8.0, "expensive threshold persisted");
     check(s2.resolution() == 60, "resolution persisted");
+    check(s2.backgroundMinutes() == 5, "background interval persisted");
 
     QFile::remove(Settings::settingsFilePath(org, appl));
 

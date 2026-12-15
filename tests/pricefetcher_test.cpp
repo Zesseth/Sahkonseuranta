@@ -1,9 +1,81 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "pricefetcher.h"
 #include <QCoreApplication>
+#include <QEventLoop>
+#include <QNetworkProxy>
 #include <QTimer>
 #include <cstdio>
 #include <cstdlib>
+#ifdef Q_OS_LINUX
+#include <QList>
+#include <dirent.h>
+#include <time.h>
+#include <unistd.h>
+#endif
+
+namespace {
+#ifdef Q_OS_LINUX
+struct TimerFd {
+    int clockId = -1;
+    long long remainingSeconds = -1;
+};
+
+// All timerfds this process holds, with the clock and the time left
+// until expiry as reported by /proc/self/fdinfo
+QList<TimerFd> timerFds()
+{
+    QList<TimerFd> result;
+    DIR *dir = opendir("/proc/self/fd");
+    if (!dir)
+        return result;
+    while (dirent *entry = readdir(dir)) {
+        char path[64];
+        char link[64];
+        snprintf(path, sizeof(path), "/proc/self/fd/%s", entry->d_name);
+        const ssize_t len = readlink(path, link, sizeof(link) - 1);
+        if (len <= 0)
+            continue;
+        if (QString::fromLatin1(link, static_cast<int>(len)) != QLatin1String("anon_inode:[timerfd]"))
+            continue;
+        snprintf(path, sizeof(path), "/proc/self/fdinfo/%s", entry->d_name);
+        FILE *info = fopen(path, "r");
+        if (!info)
+            continue;
+        TimerFd fd;
+        char line[128];
+        while (fgets(line, sizeof(line), info)) {
+            int clockId;
+            long long sec;
+            long long nsec;
+            if (sscanf(line, "clockid: %d", &clockId) == 1)
+                fd.clockId = clockId;
+            else if (sscanf(line, "it_value: (%lld, %lld)", &sec, &nsec) == 2)
+                fd.remainingSeconds = sec;
+        }
+        fclose(info);
+        result.append(fd);
+    }
+    closedir(dir);
+    return result;
+}
+#endif
+
+// Is the fetcher's background refresh armed to fire in about `seconds`?
+// On Linux it is a CLOCK_BOOTTIME timerfd, which keeps counting while the
+// device is suspended (a QTimer does not) but never wakes it; the clock
+// and the time left are read from /proc. Elsewhere the fetcher falls back
+// to the ordinary refresh timer.
+bool backgroundArmed(QTimer *refreshTimer, int seconds)
+{
+#ifdef Q_OS_LINUX
+    const QList<TimerFd> fds = timerFds();
+    return fds.size() == 1 && !refreshTimer->isActive() && fds.first().clockId == CLOCK_BOOTTIME
+            && fds.first().remainingSeconds > seconds - 10 && fds.first().remainingSeconds <= seconds;
+#else
+    return refreshTimer->isActive() && refreshTimer->interval() == seconds * 1000;
+#endif
+}
+}
 
 namespace {
 int g_checks = 0;
@@ -24,9 +96,67 @@ void check(bool ok, const char *what)
 int main(int argc, char *argv[])
 {
     QCoreApplication app(argc, argv);
-    PriceFetcher f;
 
+    {
+        // A fetch that fails in the background gets one early retry; a
+        // second failure waits for the normal interval. The refused proxy
+        // makes every request fail at once.
+        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", 1));
+        PriceFetcher g;
+        QTimer *gTimer = g.findChild<QTimer *>(QString(), Qt::FindDirectChildrenOnly);
+        g.setBackgroundMinutes(30);
+        g.setApplicationActive(false);
+        auto failOnce = [&]() {
+            QEventLoop loop;
+            QObject::connect(&g, &PriceFetcher::loadingChanged, &loop, [&]() {
+                if (!g.loading())
+                    loop.quit();
+            });
+            QTimer::singleShot(10000, &loop, &QEventLoop::quit);
+            g.refresh();
+            loop.exec();
+        };
+        failOnce();
+        check(!g.errorString().isEmpty(), "background fetch fails with the refused proxy");
+        check(gTimer && backgroundArmed(gTimer, 60), "first background failure arms a one minute retry");
+        failOnce();
+        check(gTimer && backgroundArmed(gTimer, 30 * 60), "second background failure waits for the interval");
+        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::DefaultProxy));
+    }
+
+    PriceFetcher f;
+    QTimer *refreshTimer = f.findChild<QTimer *>(QString(), Qt::FindDirectChildrenOnly);
+    if (!refreshTimer) {
+        check(false, "fetcher owns a refresh timer");
+        return 1;
+    }
+    check(refreshTimer->isActive(), "foreground refresh timer starts");
+    auto armed = [&](int minutes) { return backgroundArmed(refreshTimer, minutes * 60); };
+    check(!armed(30), "no background refresh while the app is active");
+    f.setBackgroundMinutes(30);
+    check(refreshTimer->interval() < 30 * 60 * 1000, "background setting leaves foreground cadence alone");
+    check(!armed(30), "setting alone does not arm the timer while active");
+    f.setApplicationActive(false);
+    check(armed(30), "going to the background arms the selected interval");
+    f.setApplicationActive(false);
+    check(armed(30), "repeated background state leaves the timer armed");
+    f.setBackgroundMinutes(15);
+    check(armed(15), "changing the interval in the background re-arms the timer");
+    f.setBackgroundMinutes(0);
+    check(!armed(15) && !refreshTimer->isActive(), "turning off background refresh stops the timer");
+    f.setBackgroundMinutes(5);
+    check(armed(5), "enabling background refresh in the background arms the timer");
+    // The catch-up path: on activation the background timer is dropped
+    // and the boundary-aligned refresh takes over straight away
+    f.setApplicationActive(true);
+    check(!armed(5) && refreshTimer->isActive(), "activation drops the background timer");
+
+    f.setBackgroundMinutes(0);
+    check(!f.lastRefresh().isValid(), "no timestamp before a successful refresh");
+    const QDateTime requestStart = QDateTime::currentDateTime();
     QObject::connect(&f, &PriceFetcher::pricesChanged, [&]() {
+        check(f.lastRefresh() >= requestStart,
+              "successful refresh records the time with background refresh off");
         QVariantList bars = f.bars();
         printf("bars=%d\n", bars.size());
 

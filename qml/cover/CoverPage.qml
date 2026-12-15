@@ -43,4 +43,16 @@ CoverBackground {
             font.pixelSize: Theme.fontSizeExtraSmall
         }
     }
+
+    Label {
+        id: refreshClock
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: Theme.paddingMedium
+        visible: priceFetcher.hasData && text.length > 0
+        text: Qt.formatTime(priceFetcher.lastRefresh, "HH:mm")
+        color: Theme.secondaryColor
+        font.pixelSize: Theme.fontSizeExtraSmall
+        Accessible.name: qsTr("Päivitetty klo %1").arg(text)
+    }
 }

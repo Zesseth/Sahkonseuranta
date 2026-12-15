@@ -9,6 +9,7 @@ namespace {
 const char *kKeyCheap = "cheapThreshold";
 const char *kKeyExpensive = "expensiveThreshold";
 const char *kKeyResolution = "resolution";
+const char *kKeyBackgroundMinutes = "backgroundMinutes";
 // The green threshold must always be strictly below the red one.
 // Thresholds are whole cents.
 const double kMinThresholdGap = 1.0;
@@ -50,6 +51,11 @@ int Settings::resolution() const
     return m_resolution;
 }
 
+int Settings::backgroundMinutes() const
+{
+    return m_backgroundMinutes;
+}
+
 void Settings::setCheapThreshold(double value)
 {
     if (value < 0.0)
@@ -89,6 +95,17 @@ void Settings::setResolution(int res)
     emit resolutionChanged();
 }
 
+void Settings::setBackgroundMinutes(int minutes)
+{
+    if (minutes != 0 && minutes != 5 && minutes != 15 && minutes != 30 && minutes != 60)
+        return;
+    if (m_backgroundMinutes == minutes)
+        return;
+    m_backgroundMinutes = minutes;
+    save();
+    emit backgroundMinutesChanged();
+}
+
 void Settings::load()
 {
     QSettings s(settingsFilePath(m_organization, m_application), QSettings::IniFormat);
@@ -104,6 +121,9 @@ void Settings::load()
     const int res = s.value(QString::fromLatin1(kKeyResolution), 15).toInt();
     if (res == 15 || res == 60)
         m_resolution = res;
+    const int bg = s.value(QString::fromLatin1(kKeyBackgroundMinutes), 0).toInt();
+    if (bg == 5 || bg == 15 || bg == 30 || bg == 60)
+        m_backgroundMinutes = bg;
 }
 
 void Settings::save()
@@ -112,4 +132,5 @@ void Settings::save()
     s.setValue(QString::fromLatin1(kKeyCheap), m_cheap);
     s.setValue(QString::fromLatin1(kKeyExpensive), m_expensive);
     s.setValue(QString::fromLatin1(kKeyResolution), m_resolution);
+    s.setValue(QString::fromLatin1(kKeyBackgroundMinutes), m_backgroundMinutes);
 }

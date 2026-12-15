@@ -8,8 +8,8 @@ Features:
 - Scrollable price chart from "now" onwards, including tomorrow's prices; bars are colored by level and each midnight is marked with a vertical line in the chart
 - Average, min and max price — and the time they occur
 - Adjustable price thresholds (default 5 and 10 c/kWh) and resolution (15 min or 1 h) in Settings
-- Cover page shows the current price without opening the app
-- Automatic refresh when prices change; fetching pauses in the background
+- Cover page shows the current price and the time of the last refresh without opening the app
+- Automatic refresh when prices change; optional background refresh (off by default) updates the cover price at the interval you choose
 
 All prices include VAT (25.5 %) but not the grid company's transfer fees or the electricity tax.
 

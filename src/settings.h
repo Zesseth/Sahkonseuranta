@@ -14,6 +14,10 @@ class Settings : public QObject
     Q_PROPERTY(double cheapThreshold READ cheapThreshold WRITE setCheapThreshold NOTIFY cheapThresholdChanged)
     Q_PROPERTY(double expensiveThreshold READ expensiveThreshold WRITE setExpensiveThreshold NOTIFY expensiveThresholdChanged)
     Q_PROPERTY(int resolution READ resolution WRITE setResolution NOTIFY resolutionChanged)
+    // Optional sparse refresh while the app runs in the background, so
+    // the price shown in the pause menu window thumbnail stays current.
+    // Minutes: 0 = off (default), 5, 15, 30 or 60.
+    Q_PROPERTY(int backgroundMinutes READ backgroundMinutes WRITE setBackgroundMinutes NOTIFY backgroundMinutesChanged)
 
 public:
     explicit Settings(QObject *parent = nullptr,
@@ -29,11 +33,14 @@ public:
     void setExpensiveThreshold(double value);
     int resolution() const;
     void setResolution(int res);
+    int backgroundMinutes() const;
+    void setBackgroundMinutes(int minutes);
 
 signals:
     void cheapThresholdChanged();
     void expensiveThresholdChanged();
     void resolutionChanged();
+    void backgroundMinutesChanged();
 
 private:
     void load();
@@ -44,6 +51,7 @@ private:
     double m_cheap = 5.0;      // c/kWh, green at or below this
     double m_expensive = 10.0; // c/kWh, red at or above this
     int m_resolution = 15;     // minutes, 15 or 60
+    int m_backgroundMinutes = 0; // minutes, 0 = off, 5/15/30/60
 };
 
 #endif // SETTINGS_H
