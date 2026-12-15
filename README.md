@@ -18,8 +18,9 @@ English. The app collects no user data - see
   the level changes and into which level
 - The color thresholds are **user-configurable** in the settings page
   (whole cents per kWh, VAT-included prices)
-- Chart resolution (15 min / 1 h) is chosen in the settings and
-  persists across sessions
+- Chart resolution (15 min / 1 h) and the optional background
+  refresh interval (off / 5 / 15 / 30 / 60 min) are chosen in the
+  settings and persist across sessions
 - The displayed price follows the chosen resolution: the ongoing spot
   price at 15 min, the ongoing hour's average at 1 h; the clock line
   shows the start time of the ongoing price period
@@ -38,7 +39,13 @@ English. The app collects no user data - see
   companion RPM for OpenRepos/Chum - see
   [widget/README.md](widget/README.md)
 - Automatic refresh aligned to the quarter-hour price boundaries,
-  immediate fetch when the app activates; paused in the background
+  immediate fetch when the app activates; in the background the refresh
+  is off by default. Choose 5, 15, 30 or 60 minutes to refresh the
+  price on the Sailfish app cover while the app is running: a boot-time
+  timer tracks real (suspend-aware) time, so a refresh missed during
+  suspension runs as soon as the app wakes. The cover's bottom-right
+  clock shows the last successful refresh. The timer never wakes a
+  suspended phone.
 - Prices fetched from the open
   [porssisahko.net](https://porssisahko.net/api) v2 API (no key
   required, 192 quarter-hourly prices per fetch)

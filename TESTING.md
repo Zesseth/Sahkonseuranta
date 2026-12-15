@@ -22,7 +22,18 @@ the Silica UI, so they can be compiled and tested in any Qt5 environment
    - there are exactly 24 bars
    - the first bar starts at 00:00
    - the displayed price equals the ongoing hour's average bar
-4. Prints price now / average / min / max for manual inspection
+4. Verifies the background refresh scheduling: no background timer
+   while the app is active, the selected interval is armed when the app
+   goes to the background (and re-armed when it changes), turning the
+   setting off stops it, and activating the app drops it again. On Linux
+   the timer is a `CLOCK_BOOTTIME` timerfd whose clock and remaining
+   time the test reads from `/proc/self/fdinfo`; elsewhere the fetcher
+   falls back to its `QTimer`. A fetch that fails in the background
+   (forced with a refused proxy) arms one retry after a minute; a
+   second failure waits for the normal interval
+5. Verifies that `lastRefresh` is set by a successful fetch even with
+   background refresh off
+6. Prints price now / average / min / max for manual inspection
 
 ### Settings test (`tests/settings_test.cpp`)
 
@@ -31,7 +42,9 @@ the Silica UI, so they can be compiled and tested in any Qt5 environment
 2. Verifies that the expensive threshold is clamped to the cheap
    threshold and that negative values are rejected
 3. Verifies that only 15 and 60 minute resolutions are accepted
-4. Verifies persistence: a fresh instance reads back saved values
+4. Verifies that background refresh is off by default and accepts only
+   0, 5, 15, 30 and 60 minutes
+5. Verifies persistence: a fresh instance reads back saved values
    (the test uses its own QSettings scope, not the real app config)
 
 ### Running (e.g. Debian + qtbase5-dev)
@@ -44,8 +57,8 @@ qmake settings_test.pro -o Makefile.settings_test && make -f Makefile.settings_t
 
 ### Acceptance criteria
 
-- PriceFetcher: `16 checks, 0 failures`
-- Settings: `17 checks, 0 failures`
+- PriceFetcher: `42 checks, 0 failures`
+- Settings: `26 checks, 0 failures`
 - Exit code 0 (no crash, no assertion failure)
 
 The PriceFetcher test needs a network connection. If the API is down,
@@ -122,6 +135,14 @@ sfdk emulator --armv7hl   # or the x86 VM
          scrolls sideways; tomorrow's bars are reachable by scrolling
    - [ ] Cover shows the ball and the current price while the app is in
          the background
+   - [ ] Cover shows the time of the last successful refresh in its
+         bottom-right corner (also with background refresh off)
+   - [ ] Settings -> "Taustapäivitys" -> "Päivitysväli" defaults to
+         "Pois käytöstä" and persists after restarting the app
+   - [ ] With "5 min", leave the app in the background: the cover price
+         and clock update about every 5 minutes. Lock the phone for
+         longer than the interval, wake it: the cover refreshes within
+         a few seconds of waking
    - [ ] Airplane mode: "Päivitä" shows an error instead of crashing
    - [ ] Settings -> "Tietoja" shows the price note: prices include VAT
          (ALV 25.5 %) but not the grid company's transfer fees or electricity

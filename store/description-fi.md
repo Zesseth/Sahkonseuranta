@@ -8,8 +8,8 @@ Ominaisuudet:
 - Vieritettävä hintakuvaaja nyt-hetkestä eteenpäin, myös huomisen hinnat; palkit värjäytyvät hintatason mukaan ja keskiyö merkitään pystyviivalla kuvaajassa
 - Keskiarvo, alin ja ylin hinta — sekä ajankohta, jolloin ne toteutuvat
 - Asetuksista säädettävät hintarajat (oletuksena 5 ja 10 snt/kWh) ja hinnoittelutarkkuus (15 min tai 1 h)
-- Kansi näyttää nykyisen hinnan ilman sovelluksen avaamista
-- Automaattinen päivitys hintojen vaihtuessa; hakuväli pysähtyy taustalla
+- Kansi näyttää nykyisen hinnan ja viimeisimmän päivityksen kellonajan ilman sovelluksen avaamista
+- Automaattinen päivitys hintojen vaihtuessa; valinnainen taustapäivitys (oletuksena pois) päivittää kannen hinnan valitsemallasi välillä
 - Events View -widgetti (Sailfish OS 5.x) erillisellä companion-paketilla OpenRepos/Chumista
 
 Kaikki hinnat sisältävät arvonlisäveron (ALV 25,5 %), mutta eivät verkkoyhtiön siirtomaksuja eivätkä sähköveroa.
