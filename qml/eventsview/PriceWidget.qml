@@ -154,11 +154,24 @@ Item {
         // The widget has no settings of its own to persist
     }
 
-    Component.onCompleted: if (active && widgetEnabled) refresh()
+    // Always read the persisted settings on completion: widgetEnabled
+    // defaults to false, so gating the read on it would mean the ini is
+    // never read at all and the toggle could never turn the widget on
+    // (issue #46). The fetch itself stays gated on active && widgetEnabled;
+    // onWidgetEnabledChanged starts it once the file has been read.
+    Component.onCompleted: {
+        readSettings()
+        if (active && widgetEnabled)
+            fetch()
+    }
 
     onActiveChanged: {
-        if (active && widgetEnabled) {
-            refresh()
+        if (active) {
+            // Re-read the file so a toggle changed in the app while the
+            // Events View was closed is picked up when it opens
+            readSettings()
+            if (widgetEnabled)
+                fetch()
         } else {
             boundaryTimer.stop()
             if (xhr) {
@@ -177,7 +190,7 @@ Item {
     onWidgetEnabledChanged: {
         if (widgetEnabled) {
             if (active)
-                refresh()
+                fetch()
         } else {
             boundaryTimer.stop()
             if (xhr) {
