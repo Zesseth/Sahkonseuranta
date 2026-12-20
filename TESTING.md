@@ -133,9 +133,10 @@ sfdk emulator --armv7hl   # or the x86 VM
          ball and the chart bars
    - [ ] Setting resolution to "1 tunti" collapses the chart to 24
          bars; "15 min" restores 96 bars
-   - [ ] Settings -> bottom of the page: "Design-suunnitelma" caption
-         with the "Versio X.Y.Z - GitHub" link as the last items; stays
-         at the bottom when the page content grows
+   - [ ] Settings: the "Versio X.Y.Z - GitHub" link is pinned to the
+         very bottom edge of the screen (design decision); when the
+         page content grows the page scrolls and the link stays the
+         last item at the bottom
    - [ ] Settings -> "Events View -widgetti" TextSwitch (issue #46):
          default on; toggling off writes `widgetEnabled=false` to
          ~/.config/fi.zesseth/sahkonseuranta/settings.ini and the

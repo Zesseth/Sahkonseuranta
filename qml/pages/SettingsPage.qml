@@ -32,8 +32,13 @@ Page {
     }
 
     SilicaFlickable {
+        id: flick
         anchors.fill: parent
-        contentHeight: column.height + Theme.paddingLarge
+        // Content always fills at least the viewport, so the footer can sit
+        // on the bottom edge of the screen; when the settings above grow,
+        // the page scrolls and the footer stays the last item at the bottom
+        contentHeight: Math.max(flick.height,
+                                column.height + footer.height + 2 * Theme.paddingLarge)
 
         VerticalScrollDecorator {}
 
@@ -129,21 +134,16 @@ Page {
                 font.pixelSize: Theme.fontSizeSmall
             }
 
-            // Footer: always the last items of the scrollable page, so the
-            // version link stays at the bottom edge even if the settings
-            // above grow and the page becomes scrollable
-            Item {
-                width: parent.width
-                height: Theme.paddingLarge
-            }
+        }
 
-            Label {
-                x: Theme.horizontalPageMargin
-                width: parent.width - 2 * Theme.horizontalPageMargin
-                text: qsTr("Design-suunnitelma")
-                color: Theme.secondaryColor
-                font.pixelSize: Theme.fontSizeSmall
-            }
+        // Footer pinned to the bottom edge of the screen (design decision):
+        // with short content it rests on the screen's bottom edge, with long
+        // content the page scrolls and the footer stays the last item
+        Column {
+            id: footer
+            width: flick.width
+            spacing: Theme.paddingSmall
+            y: flick.contentHeight - footer.height - Theme.paddingLarge
 
             Label {
                 x: Theme.horizontalPageMargin
