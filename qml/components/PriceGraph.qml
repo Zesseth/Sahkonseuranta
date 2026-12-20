@@ -403,7 +403,9 @@ Item {
         Label {
             anchors.right: parent.right
             anchors.rightMargin: Theme.paddingSmall
-            y: Math.min(Math.max(parent.height - graph.yFromBottom(graph.cheapThreshold) - height / 2, 0),
+            // label sits on top of the line (bottom edge on the line) so it
+            // doesn't blend into the threshold line itself
+            y: Math.min(Math.max(parent.height - graph.yFromBottom(graph.cheapThreshold) - height - Theme.paddingSmall / 2, 0),
                         parent.height - height)
             visible: graph.bars.length > 0 && graph.cheapThreshold >= graph.minV
                      && graph.cheapThreshold <= graph.maxV
@@ -416,7 +418,9 @@ Item {
         Label {
             anchors.right: parent.right
             anchors.rightMargin: Theme.paddingSmall
-            y: Math.min(Math.max(parent.height - graph.yFromBottom(graph.expensiveThreshold) - height / 2, 0),
+            // label sits on top of the line (bottom edge on the line) so it
+            // doesn't blend into the threshold line itself
+            y: Math.min(Math.max(parent.height - graph.yFromBottom(graph.expensiveThreshold) - height - Theme.paddingSmall / 2, 0),
                         parent.height - height)
             visible: graph.bars.length > 0 && graph.expensiveThreshold >= graph.minV
                      && graph.expensiveThreshold <= graph.maxV
