@@ -350,7 +350,6 @@ Item {
                 color: Theme.primaryColor
                 font.pixelSize: Theme.fontSizeSmall
                 font.bold: true
-                background: Rectangle { color: Theme.rgba(Theme.primaryColor, 0.15); radius: 3 }
             }
 
         }
@@ -368,7 +367,6 @@ Item {
             color: graph.barColor(graph.cheapThreshold)
             font.pixelSize: Theme.fontSizeSmall
             font.bold: true
-            background: Rectangle { color: Theme.rgba(Theme.backgroundColor, 0.7); radius: 3 }
         }
 
         Label {
@@ -382,7 +380,6 @@ Item {
             color: graph.barColor(graph.expensiveThreshold)
             font.pixelSize: Theme.fontSizeSmall
             font.bold: true
-            background: Rectangle { color: Theme.rgba(Theme.backgroundColor, 0.7); radius: 3 }
         }
     }
 
