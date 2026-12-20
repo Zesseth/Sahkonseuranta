@@ -367,7 +367,11 @@ Item {
                 function updatePressed(mx) {
                     if (graph.bars.length === 0)
                         return
-                    var i = Math.floor((scroll.contentX + mx) / graph.barWidth)
+                    // mouse.x is already in content coordinates (the
+                    // MouseArea is a child of the Flickable's contentItem),
+                    // so do NOT add scroll.contentX here — that would
+                    // double-count and point at a future bar (issue #53)
+                    var i = Math.floor(mx / graph.barWidth)
                     graph.pressedIndex = Math.max(0, Math.min(i, graph.bars.length - 1))
                 }
             }
