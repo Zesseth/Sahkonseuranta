@@ -349,6 +349,11 @@ Item {
                     target: graph
                     onBarsChanged: linesCanvas.requestPaint()
                     onPressedIndexChanged: linesCanvas.requestPaint()
+                    // Thresholds changed in Settings: the lines are drawn
+                    // imperatively, so repaint immediately (bar colors and
+                    // value labels are bindings and update on their own)
+                    onCheapThresholdChanged: linesCanvas.requestPaint()
+                    onExpensiveThresholdChanged: linesCanvas.requestPaint()
                 }
             }
 
