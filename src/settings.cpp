@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "settings.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QSettings>
 #include <QStandardPaths>
@@ -146,4 +147,11 @@ void Settings::save()
     s.setValue(QString::fromLatin1(kKeyResolution), m_resolution);
     s.setValue(QString::fromLatin1(kKeyWidgetEnabled), m_widgetEnabled);
     s.setValue(QString::fromLatin1(kKeyNotificationsEnabled), m_notificationsEnabled);
+    // Flush synchronously: relying on the QSettings destructor lost all
+    // settings on device when the app was killed or the phone rebooted
+    // before the flush (issue #47). Covers every key written above.
+    s.sync();
+    if (s.status() != QSettings::NoError)
+        qWarning() << "Settings: failed to write" << s.fileName()
+                   << "status" << s.status();
 }

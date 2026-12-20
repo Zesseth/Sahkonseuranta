@@ -68,8 +68,9 @@ errors are what matter here.
 ### Acceptance criteria
 
 - PriceFetcher: `27 checks, 0 failures`
-- Settings: `27 checks, 0 failures` (incl. widgetEnabled + notificationsEnabled
-  default/persist, issues #46/#51)
+- Settings: `33 checks, 0 failures` (incl. widgetEnabled + notificationsEnabled
+  default/persist, issues #46/#51, and on-disk assertions for all five keys
+  right after save as a #47 regression: save() must sync() synchronously)
 - QML levels test: all functions pass
 - Exit code 0 (no crash, no assertion failure)
 
