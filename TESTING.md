@@ -138,7 +138,7 @@ sfdk emulator --armv7hl   # or the x86 VM
          very bottom edge of the screen (design decision); when the
          page content grows the page scrolls and the link stays the
          last item at the bottom
-   - [ ] Settings -> "Events View -widgetti" section, TextSwitch
+   - [ ] Settings -> "Lisäasetukset" section, TextSwitch
          "Näytä widget" (issue #46): default off; toggling on writes
          `widgetEnabled=true` to
          ~/.config/fi.zesseth/sahkonseuranta/settings.ini and the
@@ -147,7 +147,8 @@ sfdk emulator --armv7hl   # or the x86 VM
          fetching while off
    - [ ] **Level-change notification** (issue #51): default off — no
          popup even when the level changes. Enable "Ilmoita
-         notifikaatiolla" in Settings, then change the cheap threshold so
+         notifikaatiolla" under "Lisäasetukset" in Settings, then change
+         the cheap threshold so
          the current price crosses a boundary -> a system notification
          ("Hinnan taso vaihtui: ...") appears. Restore the threshold ->
          another notification. Notifications also fire on a real level

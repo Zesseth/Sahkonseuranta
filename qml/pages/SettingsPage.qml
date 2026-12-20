@@ -109,8 +109,10 @@ Page {
                 }
             }
 
+            // Generic section for feature toggles; more settings can be
+            // added here later
             SectionHeader {
-                text: qsTr("Events View -widgetti")
+                text: qsTr("Lisäasetukset")
             }
 
             TextSwitch {
@@ -119,10 +121,6 @@ Page {
                 description: qsTr("Nykyinen hinta Events Viewissä")
                 checked: appSettings.widgetEnabled
                 onClicked: appSettings.widgetEnabled = checked
-            }
-
-            SectionHeader {
-                text: qsTr("Ilmoitukset")
             }
 
             TextSwitch {
