@@ -115,6 +115,12 @@ Item {
         return Math.round(v) + " snt"
     }
 
+    // "Su 19:30" - weekday abbreviation + HH:mm
+    function fmtDayTime(d) {
+        function pad(n) { return n < 10 ? "0" + n : "" + n }
+        return weekdayAbbr(d) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes())
+    }
+
     // Show the current bar as the first bar of the view so the user
     // scrolls forward from now. Accepts the index as an argument because
     // our own nowIndex binding may not have re-evaluated yet when the
@@ -306,11 +312,32 @@ Item {
                     solidH(graph.barColor(graph.cheapThreshold), graph.cheapThreshold)
                     solidH(graph.barColor(graph.expensiveThreshold), graph.expensiveThreshold)
                     ctx.lineWidth = 1
+
+                    // Pressed bar (issue #53): white dashed connector from
+                    // the top label down to the top of the pressed bar
+                    if (graph.pressedIndex >= 0 && graph.pressedIndex < graph.bars.length) {
+                        var bx = graph.barX(graph.pressedIndex) + graph.barWidth / 2
+                        var bp = graph.bars[graph.pressedIndex].price
+                        var barTop = height - graph.yFromBottom(Math.max(bp, 0))
+                        var from = Theme.paddingSmall + pressedPriceLabel.height
+                        if (barTop > from) {
+                            ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.8)
+                            ctx.beginPath()
+                            var yy = from
+                            while (yy < barTop) {
+                                ctx.moveTo(bx, yy)
+                                ctx.lineTo(bx, Math.min(yy + 4, barTop))
+                                yy += 8
+                            }
+                            ctx.stroke()
+                        }
+                    }
                 }
 
                 Connections {
                     target: graph
                     onBarsChanged: linesCanvas.requestPaint()
+                    onPressedIndexChanged: linesCanvas.requestPaint()
                 }
             }
 
@@ -334,19 +361,21 @@ Item {
                 }
             }
 
+            // Pressed bar readout: pinned to the top edge of the plot, two
+            // lines (price, then day+time), connected to the bar with a
+            // white dashed vertical line drawn in linesCanvas (#53)
             Label {
                 id: pressedPriceLabel
                 visible: graph.pressedIndex >= 0 && graph.pressedIndex < graph.bars.length
+                width: Math.min(Math.max(graph.barWidth * 4, 90), Math.max(scroll.contentWidth, 1))
                 x: Math.max(0, Math.min(graph.barX(graph.pressedIndex) + graph.barWidth / 2 - width / 2,
                                          Math.max(scroll.contentWidth - width, 0)))
-                y: {
-                    if (!visible)
-                        return 0
-                    var p = graph.bars[graph.pressedIndex].price
-                    var top = scroll.height - graph.yFromBottom(Math.max(p, 0))
-                    return Math.max(0, top - height - Theme.paddingSmall)
-                }
-                text: visible ? graph.fmtPrice(graph.bars[graph.pressedIndex].price) + " snt/kWh" : ""
+                y: Theme.paddingSmall
+                horizontalAlignment: Text.AlignHCenter
+                text: visible
+                      ? graph.fmtPrice(graph.bars[graph.pressedIndex].price) + " snt/kWh\n"
+                        + graph.fmtDayTime(graph.bars[graph.pressedIndex].start)
+                      : ""
                 color: Theme.primaryColor
                 font.pixelSize: Theme.fontSizeSmall
                 font.bold: true

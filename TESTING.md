@@ -148,11 +148,12 @@ sfdk emulator --armv7hl   # or the x86 VM
    - [ ] Price chart threshold lines (issue #52): solid colored lines
          (green/red) with value labels at the right edge, clearly
          distinguishable from the 5-cent gray grid, also when scrolled
-   - [ ] Press/hold a chart bar (issue #53): the bar's price appears in
-         a label above the bar and the bar gets the same highlight as
-         the "now" bar; dragging the finger moves the label with the
-         touched bar while the chart can still be flick-scrolled;
-         releasing hides the label
+   - [ ] Press/hold a chart bar (issue #53): a two-line label (price
+         "13,45 snt/kWh" then day+time "Su 19:30") appears at the top edge
+         of the plot, centered on the bar, connected to the bar with a
+         white dashed vertical line; the bar gets the same highlight as
+         the "now" bar; dragging moves the label with the touched bar
+         while the chart can still be flick-scrolled; releasing hides it
    - [ ] **Level-change notification** (issue #51): default off — no
          popup even when the level changes. Enable "Ilmoita
          notifikaatiolla" under "Lisäasetukset" in Settings, then change
