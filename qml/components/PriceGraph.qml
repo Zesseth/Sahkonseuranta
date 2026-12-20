@@ -5,9 +5,10 @@ import "Levels.js" as Levels
 
 // Scrollable bar chart starting at the current price period (history
 // before "now" is dropped on every refresh). The current bar is
-// highlighted, the configured thresholds are drawn as dashed
-// horizontal lines, the x axis labels whole hours and the left y axis
-// shows the value range in whole cents per kWh.
+// highlighted, the configured thresholds are drawn as solid colored
+// horizontal lines with their value labels, the x axis labels whole
+// hours and the left y axis shows the value range in whole cents per
+// kWh. Pressing a bar shows its price above the bar (issues #52/#53).
 Item {
     id: graph
 
@@ -15,6 +16,8 @@ Item {
     property int nowIndex: -1
     property double cheapThreshold: 2.0
     property double expensiveThreshold: 10.0
+    // Bar under the finger while pressed (-1 = not pressed), issue #53
+    property int pressedIndex: -1
 
     // Bar width from the screen: aim for roughly 6.5 hours of quarter
     // bars or 14 hours of hourly bars visible at once, letting a
@@ -101,6 +104,15 @@ Item {
 
     function barX(index) {
         return index * barWidth
+    }
+
+    // "13,68" - same formatting as the main page
+    function fmtPrice(v) {
+        return v.toFixed(2).replace(".", ",")
+    }
+
+    function fmtThreshold(v) {
+        return Math.round(v) + " snt"
     }
 
     // Show the current bar as the first bar of the view so the user
@@ -208,7 +220,9 @@ Item {
                             // "Now" highlight: a slightly emphasized border
                             // on the current bar (the axis no longer carries
                             // a separate marker dot on top of the hour label)
-                            border.width: index === graph.nowIndex ? 3 : 0
+                            // "Now" bar and the bar under the finger share
+                            // the same highlight (issue #53)
+                            border.width: (index === graph.nowIndex || index === graph.pressedIndex) ? 3 : 0
                             border.color: Theme.primaryColor
                         }
                     }
@@ -276,10 +290,22 @@ Item {
                             ctx.stroke()
                         }
                     }
+                    // Threshold lines on top: solid and thick so they
+                    // clearly stand out from the dashed grid (issue #52)
+                    function solidH(color, value) {
+                        if (value < graph.minV || value > graph.maxV)
+                            return
+                        var y = height - graph.yFromBottom(value)
+                        ctx.strokeStyle = color
+                        ctx.beginPath()
+                        ctx.moveTo(0, y)
+                        ctx.lineTo(width, y)
+                        ctx.stroke()
+                    }
+                    ctx.lineWidth = 3
+                    solidH(graph.barColor(graph.cheapThreshold), graph.cheapThreshold)
+                    solidH(graph.barColor(graph.expensiveThreshold), graph.expensiveThreshold)
                     ctx.lineWidth = 1
-                    // Threshold lines on top, colored
-                    dashedH(graph.barColor(graph.cheapThreshold), graph.cheapThreshold, 4, 4)
-                    dashedH(graph.barColor(graph.expensiveThreshold), graph.expensiveThreshold, 4, 4)
                 }
 
                 Connections {
@@ -288,6 +314,75 @@ Item {
                 }
             }
 
+            // Touch: press/hold a bar to show its price above it and
+            // highlight the bar like the "now" bar (issue #53). The index
+            // is computed in content coordinates so the label follows the
+            // finger also while the chart scrolls.
+            MouseArea {
+                id: barTouch
+                width: Math.max(scroll.contentWidth, scroll.width)
+                height: scroll.height
+                onPressed: updatePressed(mouse.x)
+                onPositionChanged: if (pressed) updatePressed(mouse.x)
+                onReleased: graph.pressedIndex = -1
+                onCanceled: graph.pressedIndex = -1
+                function updatePressed(mx) {
+                    if (graph.bars.length === 0)
+                        return
+                    var i = Math.floor((scroll.contentX + mx) / graph.barWidth)
+                    graph.pressedIndex = Math.max(0, Math.min(i, graph.bars.length - 1))
+                }
+            }
+
+            Label {
+                id: pressedPriceLabel
+                visible: graph.pressedIndex >= 0 && graph.pressedIndex < graph.bars.length
+                x: Math.max(0, Math.min(graph.barX(graph.pressedIndex) + graph.barWidth / 2 - width / 2,
+                                         Math.max(scroll.contentWidth - width, 0)))
+                y: {
+                    if (!visible)
+                        return 0
+                    var p = graph.bars[graph.pressedIndex].price
+                    var top = scroll.height - graph.yFromBottom(Math.max(p, 0))
+                    return Math.max(0, top - height - Theme.paddingSmall)
+                }
+                text: visible ? graph.fmtPrice(graph.bars[graph.pressedIndex].price) + " snt/kWh" : ""
+                color: Theme.primaryColor
+                font.pixelSize: Theme.fontSizeSmall
+                font.bold: true
+                background: Rectangle { color: Theme.rgba(Theme.primaryColor, 0.15); radius: 3 }
+            }
+
+        }
+
+        // Threshold value labels pinned to the right edge of the visible
+        // plot (they don't scroll with the bars), issue #52
+        Label {
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.paddingSmall
+            y: Math.min(Math.max(parent.height - graph.yFromBottom(graph.cheapThreshold) - height / 2, 0),
+                        parent.height - height)
+            visible: graph.bars.length > 0 && graph.cheapThreshold >= graph.minV
+                     && graph.cheapThreshold <= graph.maxV
+            text: graph.fmtThreshold(graph.cheapThreshold)
+            color: graph.barColor(graph.cheapThreshold)
+            font.pixelSize: Theme.fontSizeSmall
+            font.bold: true
+            background: Rectangle { color: Theme.rgba(Theme.backgroundColor, 0.7); radius: 3 }
+        }
+
+        Label {
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.paddingSmall
+            y: Math.min(Math.max(parent.height - graph.yFromBottom(graph.expensiveThreshold) - height / 2, 0),
+                        parent.height - height)
+            visible: graph.bars.length > 0 && graph.expensiveThreshold >= graph.minV
+                     && graph.expensiveThreshold <= graph.maxV
+            text: graph.fmtThreshold(graph.expensiveThreshold)
+            color: graph.barColor(graph.expensiveThreshold)
+            font.pixelSize: Theme.fontSizeSmall
+            font.bold: true
+            background: Rectangle { color: Theme.rgba(Theme.backgroundColor, 0.7); radius: 3 }
         }
     }
 

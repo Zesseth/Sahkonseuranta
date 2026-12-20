@@ -145,6 +145,14 @@ sfdk emulator --armv7hl   # or the x86 VM
          setting survives an app restart; the widget (when registered
          via the Chum companion package) renders nothing and stops
          fetching while off
+   - [ ] Price chart threshold lines (issue #52): solid colored lines
+         (green/red) with value labels at the right edge, clearly
+         distinguishable from the 5-cent gray grid, also when scrolled
+   - [ ] Press/hold a chart bar (issue #53): the bar's price appears in
+         a label above the bar and the bar gets the same highlight as
+         the "now" bar; dragging the finger moves the label with the
+         touched bar while the chart can still be flick-scrolled;
+         releasing hides the label
    - [ ] **Level-change notification** (issue #51): default off — no
          popup even when the level changes. Enable "Ilmoita
          notifikaatiolla" under "Lisäasetukset" in Settings, then change

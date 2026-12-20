@@ -25,9 +25,10 @@ English. The app collects no user data - see
   shows the start time of the ongoing price period
 - Scrollable bar chart starting at the current price period (history
   before "now" is dropped on every refresh), colored with the same
-  thresholds: current bar marked with a bright border and an axis
-  diamond, dashed threshold lines, gray grid, whole-cent y axis,
-  whole-hour x axis
+  thresholds: current bar marked with a bright border, solid colored
+  threshold lines with value labels (issues #52), gray grid, whole-cent
+  y axis, whole-hour x axis. Press/hold a bar to see its price above the
+  bar (issue #53)
 - Stats row: average / min / max over the chart window (the same
   prices the graph shows)
 - Cover page showing the current price
