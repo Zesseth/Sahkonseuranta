@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Release
+
+# Releases are cut by pushing an annotated semver tag (vX.Y.Z) to main.
+# See RELEASE.md for the full process. The Harbour submission itself is
+# manual (store/harbour-instructions.md); this workflow only publishes the
+# GitHub Release with the store changelog as notes.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  github-release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$tag" --notes-file store/recent-changes-en.md
+          else
+            gh release create "$tag" --title "$tag" --notes-file store/recent-changes-en.md
+          fi

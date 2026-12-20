@@ -109,6 +109,11 @@ sfdk emulator --armv7hl   # or the x86 VM
          ball and the chart bars
    - [ ] Setting resolution to "1 tunti" collapses the chart to 24
          bars; "15 min" restores 96 bars
+   - [ ] At 1 h resolution every x-axis hour label stays centered on its
+         own bar across the whole scrollable width (no pile-up at the
+         right edge); the midnight label ("00 Su"/"Su") and the vertical
+         day-change line are visible, and next-day hours are reachable
+         by scrolling (issue #37)
    - [ ] The settings persist after restarting the app
    - [ ] With 1 h resolution, the displayed price is the ongoing
          hour's average (not the quarter-hour spot price)
@@ -118,6 +123,36 @@ sfdk emulator --armv7hl   # or the x86 VM
    - [ ] Cover shows the ball and the current price while the app is in
          the background
    - [ ] Airplane mode: "Päivitä" shows an error instead of crashing
+   - [ ] Settings -> "Tietoja" shows the price note: prices include VAT
+         (ALV 25.5 %) but not the grid company's transfer fees or electricity
+         tax; the main page itself carries no extra note
+
+### Simulating the Jolla Phone (2026) bottom area in the emulator (issue #31)
+
+The emulator's `page.height` matches its visible area exactly, so the
+chart-bottom clipping seen on real Jolla Phone hardware (visible area
+smaller than `page.height` due to the bottom gesture/corner area) does
+not reproduce there, and the emulator image cannot be switched to the
+phone's exact 1080x2400 panel. To model the phone in the emulator, the
+app has a developer-only env hook that reserves extra bottom inset:
+
+```bash
+# inside the emulator shell (or via `sfdk emulator run`):
+SAHKONSEURANTA_TEST_BOTTOM_INSET=96 sailfish-qml harbour-sahkonseuranta
+```
+
+- [ ] With `SAHKONSEURANTA_TEST_BOTTOM_INSET=96` (roughly the phone's
+      bottom gesture strip): the whole chart, x-axis hour labels and
+      the highlighted current bar are fully visible above the simulated bottom
+      edge — this is the acceptance check for issue #31 in the emulator
+- [ ] Sanity check that the hook reproduces the original bug: build
+      `main` (before the fix), run with the same env var, and confirm
+      the lower half of the x-axis labels is clipped; then rebuild the
+      fix branch and confirm they are fully visible
+- [ ] Without the env var (normal launch from the launcher): layout
+      is unchanged from the plain emulator case — the hook defaults to 0
+- [ ] Try a larger inset (e.g. `192`) to confirm the chart simply gets
+      shorter and nothing overlaps or breaks
 
 ### Emulator UI checks specific to the strict Silica rework (PR #28)
 
@@ -184,54 +219,6 @@ Store checklist (harbour rules):
 - [ ] RPM `Release:` set to `1` and `Version` bumped per the README
       versioning scheme
 - [ ] `sfdk check` / store validation passes
-
-## 6. Events View widget (companion RPM)
-
-The Events View widget is loaded by lipstick-jolla-home 5.x
-(`EventsWidgetsModel`); Sailfish OS 4.6 has no third-party widget
-loader at all, so the 4.6 emulator can only verify that the
-companion RPM installs cleanly - functional widget testing needs a
-SFOS 5.x emulator or a SFOS 5.x device (Jolla Phone 2026).
-
-Build and install:
-
-```bash
-cd widget && sfdk build   # noarch RPM
-rpm -U harbour-sahkonseuranta-1.1.0-1.i486.rpm \
-       harbour-sahkonseuranta-widget-1.1.0-1.noarch.rpm
-```
-
-- [x] Descriptor is valid JSON and installs to
-      `/usr/share/lipstick/eventswidgets/harbour-sahkonseuranta.json`
-      (verified on the SailfishOS-5.1.0.11 emulator, 2026-10-14)
-- [x] The Store RPM (main app) passes `sfdk check` with the widget
-      QML inside `/usr/share/harbour-sahkonseuranta/qml/eventsview/`
-- [x] Settings → Events view lists "Sähkönseuranta" with the
-      app icon (emulator, 2026-10-14)
-- [x] The widget appears on the Events View: ball, price, level name
-      and the level-change forecast match the app front page
-      (verified against the live API on the emulator; also the
-      compact layout with the level on the price row)
-- [x] The widget uses the app's thresholds: changing them in the app
-      and reopening the Events View recolors the widget (threshold 5 →
-      4 verified end to end on the emulator)
-- [ ] 15 min vs 1 h resolution follows the app setting
-- [x] The price updates within seconds after each quarter-hour
-      boundary while the Events View is shown (price 2,72 → 4,016
-      observed across the 19:15 boundary with the view open)
-- [x] Leaving the Events View stops the polling (no fetches while the
-      home screen or an app is in the foreground; zero API
-      connections across the 19:30 boundary with the view closed)
-- [x] Airplane mode: the widget shows "Ei yhteyttä" instead of
-      crashing Lipstick (network cut on the emulator; Lipstick
-      stayed alive, and with stale data present the forecast line is
-      replaced by "Ei yhteyttä" so a stale price is labeled)
-- [ ] Lipstick survives enabling/disabling the widget in settings and
-      uninstalling the companion RPM
-- [x] The app runs under sailjail with only the Internet permission;
-      its settings persist through the sandbox
-      (`~/.config/fi.zesseth/sahkonseuranta/settings.ini`) and the
-      widget reads them
 
 ## Test history
 

@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Fork PRs get read-only access; no secrets are exposed to them.
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-24.04
+    env:
+      # The app works in Finnish local time (Europe/Helsinki); the
+      # weekday checks in the pricefetcher test depend on the local
+      # timezone, so pin it instead of the runner's default UTC.
+      TZ: Europe/Helsinki
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt5 build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential qt5-qmake qtbase5-dev
+
+      # Both tests are plain Qt5 (no SailfishOS SDK needed), see TESTING.md.
+      # settings_test is offline; pricefetcher_test fetches live data from
+      # api.porssisahko.net and exits 2 on timeout (API down).
+      - name: Settings unit test
+        working-directory: tests
+        run: |
+          qmake settings_test.pro -o Makefile.settings_test
+          make -f Makefile.settings_test
+          ./settings_test
+
+      - name: PriceFetcher unit test
+        working-directory: tests
+        run: |
+          qmake tests.pro -o Makefile
+          make
+          ./pricefetcher_test

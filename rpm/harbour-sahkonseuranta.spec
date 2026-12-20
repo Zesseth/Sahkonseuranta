@@ -9,7 +9,7 @@ Name:       harbour-sahkonseuranta
 # << macros
 
 Summary:    Electricity spot price tracking
-Version:    1.2.0
+Version:    1.3.0
 Release:    1
 Group:      Qt/Qt
 License:    AGPL-3.0-or-later
@@ -73,10 +73,29 @@ desktop-file-install --delete-original       \
 # << files
 
 %changelog
-* Sun Nov 08 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.0-1
+* Sun Dec 20 2026 Zesseth <jlahtela@users.noreply.github.com> 1.3.0-1
 - System notification when the price level changes (Halpa/Keskitaso/Kallis)
   via Nemo.Notifications - a Harbour-allowed API, so it ships in the Jolla
   Store package unlike the Events View widget registration
+* Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.2-1
+- Fix weekday abbreviation in the chart window span / min-max times being
+  off by one day (QDate::dayOfWeek()-1 indexed the Su-first table wrong);
+  regression test added
+* Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.1-1
+- Fix x-axis hour labels piling up at the right edge in the chart:
+  clamp against the content width, not the viewport width, so the
+  day change and next-day hours stay readable at 1 h resolution
+* Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.0-1
+- Fix main page price chart bottom (x-axis hour labels) being cut off
+  on Jolla Phone hardware: size the chart from the flickable's visible
+  viewport and keep it clear of the screen's bottom edge
+- Mark the day change (midnight) with a solid vertical line in the chart
+- Midnight x-axis label ("00 Su") falls back to just the weekday when it
+  would not fit; the axis no longer draws a dot on top of the hour label
+  (the current bar border is emphasized instead)
+- Settings -> Tietoja states that prices include VAT (25.5 %) but not
+  transfer fees or electricity tax, followed by "Versio - GitHub"
+>>>>>>> origin/main
 * Fri Oct 23 2026 Zesseth <jlahtela@users.noreply.github.com> 1.1.0-1
 - SailfishOS Events View widget (Sailfish OS 5.x): current spot price,
   level ball and level-change forecast on the home screen Events View

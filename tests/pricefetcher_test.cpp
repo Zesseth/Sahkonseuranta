@@ -108,6 +108,23 @@ int main(int argc, char *argv[])
             check(!f.minTimeText().isEmpty(), "min time text set");
             check(!f.maxTimeText().isEmpty(), "max time text set");
             check(!f.windowSpanText().isEmpty(), "window span text set");
+            // The weekday abbreviation in the span text must match the
+            // actual date when shown (regression: dayOfWeek()-1 showed the
+            // previous day). timeText() omits the weekday when the moment is
+            // today or an already-passed clock time tomorrow, so mirror that
+            // rule here instead of always expecting the weekday.
+            {
+                QDateTime lastStart = all.at(all.size() - 1).toMap().value("start").toDateTime();
+                QDateTime lastEnd = lastStart.addSecs(15 * 60);
+                static const char *const wd[] = { "Su", "Ma", "Ti", "Ke", "To", "Pe", "La" };
+                const QString expect = QString::fromLatin1(wd[lastEnd.date().dayOfWeek() % 7]);
+                const QDate today = QDate::currentDate();
+                const bool weekdayShown = lastEnd.date() != today
+                    && !(lastEnd.date() == today.addDays(1)
+                         && lastEnd.time() < QTime::currentTime());
+                const QByteArray msg = QString("window span weekday matches the actual end date (%1)").arg(expect).toLatin1();
+                check(f.windowSpanText().endsWith(expect) == weekdayShown, msg.constData());
+            }
             // The rolling 48 h API window extends about an hour past the
             // end of tomorrow (the UTC publication boundary); the data
             // is kept - future prices are never cut

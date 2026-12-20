@@ -11,9 +11,12 @@
 # The applied policy:
 #   - all changes to main go through pull requests
 #     (no direct pushes, not even by admins)
+#   - the CI workflow must pass ("unit-tests" check, strict: branch
+#     must be up to date with main)
 #   - no approving reviews are required, so a solo maintainer can
 #     merge their own PRs; set required_approving_review_count to 1
-#     once additional reviewers exist
+#     once additional reviewers exist (note: an author can never
+#     approve their own PR, so keep 0 while the maintainer is solo)
 #   - stale reviews are dismissed on new pushes
 #   - conversations must be resolved before merging
 #   - force pushes and branch deletions are blocked
@@ -22,7 +25,12 @@ set -euo pipefail
 
 gh api -X PUT repos/Zesseth/Sahkonseuranta/branches/main/protection --input - << 'JSON'
 {
-  "required_status_checks": null,
+  "required_status_checks": {
+    "strict": true,
+    "checks": [
+      { "context": "unit-tests" }
+    ]
+  },
   "enforce_admins": true,
   "required_pull_request_reviews": {
     "dismiss_stale_reviews": true,
