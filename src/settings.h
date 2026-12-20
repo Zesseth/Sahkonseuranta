@@ -48,7 +48,7 @@ private:
     double m_cheap = 5.0;      // c/kWh, green at or below this
     double m_expensive = 10.0; // c/kWh, red at or above this
     int m_resolution = 15;     // minutes, 15 or 60
-    bool m_widgetEnabled = true; // Events View widget on/off, default on (issue #46)
+    bool m_widgetEnabled = false; // Events View widget on/off, default off (issue #46)
 };
 
 #endif // SETTINGS_H

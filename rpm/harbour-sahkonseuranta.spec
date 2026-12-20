@@ -77,7 +77,7 @@ desktop-file-install --delete-original       \
 - System notification when the price level changes (Halpa/Keskitaso/Kallis)
   via Nemo.Notifications - a Harbour-allowed API, so it ships in the Jolla
   Store package unlike the Events View widget registration (issue #51)
-- Settings: on/off toggle for the Events View widget, default on (issue #46)
+- Settings: on/off toggle for the Events View widget, default off (issue #46)
 * Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.2-1
 - Fix weekday abbreviation in the chart window span / min-max times being
   off by one day (QDate::dayOfWeek()-1 indexed the Su-first table wrong);

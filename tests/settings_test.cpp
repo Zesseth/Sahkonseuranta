@@ -35,7 +35,7 @@ int main(int argc, char *argv[])
     check(s.cheapThreshold() == 5.0, "default cheap threshold is 5.0");
     check(s.expensiveThreshold() == 10.0, "default expensive threshold is 10.0");
     check(s.resolution() == 15, "default resolution is 15 min");
-    check(s.widgetEnabled() == true, "default widgetEnabled is true (issue #46)");
+    check(s.widgetEnabled() == false, "default widgetEnabled is false (default off, issue #46)");
 
     s.setCheapThreshold(4.5);
     check(s.cheapThreshold() == 5.0, "cheap threshold rounds to whole cents");
@@ -62,13 +62,12 @@ int main(int argc, char *argv[])
     s.setResolution(0);
     check(s.resolution() == 60, "invalid resolution 0 rejected");
 
-    s.setWidgetEnabled(false);
-    check(s.widgetEnabled() == false, "widgetEnabled set to false");
-    s.setWidgetEnabled(false);
-    check(s.widgetEnabled() == false, "setting widgetEnabled false again is a no-op");
     s.setWidgetEnabled(true);
-    check(s.widgetEnabled() == true, "widgetEnabled set back to true");
+    check(s.widgetEnabled() == true, "widgetEnabled set to true");
+    s.setWidgetEnabled(true);
+    check(s.widgetEnabled() == true, "setting widgetEnabled true again is a no-op");
     s.setWidgetEnabled(false);
+    check(s.widgetEnabled() == false, "widgetEnabled set back to false");
 
     // A fresh instance must read back the persisted values.
     Settings s2(nullptr, org, appl);

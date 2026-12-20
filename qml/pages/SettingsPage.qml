@@ -115,8 +115,8 @@ Page {
 
             TextSwitch {
                 width: parent.width
-                text: qsTr("Näytä widget Events Viewissä")
-                description: qsTr("Näyttää nykyisen hinnan ja hintatason aloitusnäkymän Events Viewissä")
+                text: qsTr("Näytä widget")
+                description: qsTr("Nykyinen hinta Events Viewissä")
                 checked: appSettings.widgetEnabled
                 onClicked: appSettings.widgetEnabled = checked
             }

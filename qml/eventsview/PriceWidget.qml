@@ -42,8 +42,9 @@ Item {
     property int resolution: 15 // minutes, 15 or 60
 
     // Events View widget on/off, read from the app's persisted settings
-    // (issue #46). Default on keeps the current behavior for existing users.
-    property bool widgetEnabled: true
+    // (issue #46). Default off: the widget only appears when the user
+    // explicitly enables it in Settings.
+    property bool widgetEnabled: false
 
     readonly property int currentIndex: findCurrentIndex()
     readonly property var currentEntry: currentIndex >= 0 ? entries[currentIndex] : null

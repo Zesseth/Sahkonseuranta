@@ -119,7 +119,7 @@ void Settings::load()
     const int res = s.value(QString::fromLatin1(kKeyResolution), 15).toInt();
     if (res == 15 || res == 60)
         m_resolution = res;
-    m_widgetEnabled = s.value(QString::fromLatin1(kKeyWidgetEnabled), true).toBool();
+    m_widgetEnabled = s.value(QString::fromLatin1(kKeyWidgetEnabled), false).toBool();
 }
 
 void Settings::save()

@@ -137,8 +137,9 @@ sfdk emulator --armv7hl   # or the x86 VM
          very bottom edge of the screen (design decision); when the
          page content grows the page scrolls and the link stays the
          last item at the bottom
-   - [ ] Settings -> "Events View -widgetti" TextSwitch (issue #46):
-         default on; toggling off writes `widgetEnabled=false` to
+   - [ ] Settings -> "Events View -widgetti" section, TextSwitch
+         "Näytä widget" (issue #46): default off; toggling on writes
+         `widgetEnabled=true` to
          ~/.config/fi.zesseth/sahkonseuranta/settings.ini and the
          setting survives an app restart; the widget (when registered
          via the Chum companion package) renders nothing and stops
