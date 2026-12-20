@@ -81,7 +81,8 @@ desktop-file-install --delete-original       \
 - Settings: on/off toggle for the Events View widget, default off (issue #46)
 - Price chart: threshold lines drawn as solid colored lines with value
   labels so the levels are readable (issue #52); pressing a bar shows its
-  price above the bar (issue #53)
+  price above the bar (issue #53); the scroll position now persists across
+  refreshes instead of snapping back to "now" (issue #54)
 * Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.2-1
 - Fix weekday abbreviation in the chart window span / min-max times being
   off by one day (QDate::dayOfWeek()-1 indexed the Su-first table wrong);

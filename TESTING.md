@@ -145,6 +145,11 @@ sfdk emulator --armv7hl   # or the x86 VM
          setting survives an app restart; the widget (when registered
          via the Chum companion package) renders nothing and stops
          fetching while off
+   - [ ] Price chart scrolling (issue #54): after scrolling left/right,
+         the position sticks across a quarter-hour refresh (no snap-back
+         to "now"); threshold lines, grid, midnight line, hour labels and
+         the pressed-bar readout stay correct at any position; the initial
+         view still starts at the "now" bar
    - [ ] Price chart threshold lines (issue #52): solid colored lines
          (green/red) with value labels at the right edge, clearly
          distinguishable from the 5-cent gray grid, also when scrolled

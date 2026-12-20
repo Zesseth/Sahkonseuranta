@@ -126,7 +126,12 @@ Item {
     // our own nowIndex binding may not have re-evaluated yet when the
     // caller's onBarsChanged fires.
     property int pendingNowIndex: -1
+    // Auto-scroll to "now" only once (issue #54): later refreshes must not
+    // yank the view back, so the user can browse the whole timeline
+    property bool scrolledToNow: false
     function scrollToNow(idx) {
+        if (scrolledToNow)
+            return
         var target = (idx === undefined) ? nowIndex : idx
         if (target < 0 || bars.length === 0)
             return
@@ -147,6 +152,7 @@ Item {
             var x = graph.pendingNowIndex * bw
             var maxX = graph.bars.length * bw - scroll.width
             scroll.contentX = Math.max(0, Math.min(x, Math.max(0, maxX)))
+            graph.scrolledToNow = true
         }
     }
 
@@ -238,8 +244,13 @@ Item {
             // Threshold dashes and the average line, scrolling with the bars
             Canvas {
                 id: linesCanvas
-                anchors.fill: parent
+                // Explicit geometry (no anchors.fill + width mix) so the
+                // canvas unambiguously covers the whole scrollable content
+                // and the lines scroll with the bars (issue #54)
+                x: 0
+                y: 0
                 width: scroll.contentWidth
+                height: scroll.height
                 visible: graph.bars.length > 0
 
                 onPaint: {
