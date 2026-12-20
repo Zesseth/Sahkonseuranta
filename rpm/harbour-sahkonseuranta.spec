@@ -76,7 +76,8 @@ desktop-file-install --delete-original       \
 * Sun Dec 20 2026 Zesseth <jlahtela@users.noreply.github.com> 1.3.0-1
 - System notification when the price level changes (Halpa/Keskitaso/Kallis)
   via Nemo.Notifications - a Harbour-allowed API, so it ships in the Jolla
-  Store package unlike the Events View widget registration (issue #51)
+  Store package unlike the Events View widget registration (issue #51).
+  Off by default, enabled in Settings ("Ilmoita notifikaatiolla")
 - Settings: on/off toggle for the Events View widget, default off (issue #46)
 * Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.2-1
 - Fix weekday abbreviation in the chart window span / min-max times being

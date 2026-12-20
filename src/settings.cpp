@@ -10,6 +10,7 @@ const char *kKeyCheap = "cheapThreshold";
 const char *kKeyExpensive = "expensiveThreshold";
 const char *kKeyResolution = "resolution";
 const char *kKeyWidgetEnabled = "widgetEnabled";
+const char *kKeyNotificationsEnabled = "notificationsEnabled";
 // The green threshold must always be strictly below the red one.
 // Thresholds are whole cents.
 const double kMinThresholdGap = 1.0;
@@ -63,6 +64,20 @@ void Settings::setWidgetEnabled(bool enabled)
     m_widgetEnabled = enabled;
     save();
     emit widgetEnabledChanged();
+}
+
+bool Settings::notificationsEnabled() const
+{
+    return m_notificationsEnabled;
+}
+
+void Settings::setNotificationsEnabled(bool enabled)
+{
+    if (m_notificationsEnabled == enabled)
+        return;
+    m_notificationsEnabled = enabled;
+    save();
+    emit notificationsEnabledChanged();
 }
 
 void Settings::setCheapThreshold(double value)
@@ -120,6 +135,7 @@ void Settings::load()
     if (res == 15 || res == 60)
         m_resolution = res;
     m_widgetEnabled = s.value(QString::fromLatin1(kKeyWidgetEnabled), false).toBool();
+    m_notificationsEnabled = s.value(QString::fromLatin1(kKeyNotificationsEnabled), false).toBool();
 }
 
 void Settings::save()
@@ -129,4 +145,5 @@ void Settings::save()
     s.setValue(QString::fromLatin1(kKeyExpensive), m_expensive);
     s.setValue(QString::fromLatin1(kKeyResolution), m_resolution);
     s.setValue(QString::fromLatin1(kKeyWidgetEnabled), m_widgetEnabled);
+    s.setValue(QString::fromLatin1(kKeyNotificationsEnabled), m_notificationsEnabled);
 }

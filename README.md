@@ -33,7 +33,8 @@ English. The app collects no user data - see
 - Cover page showing the current price
 - **System notification when the price level changes** (Halpa /
   Keskitaso / Kallis) via `Nemo.Notifications`, a Harbour-allowed API
-  that ships in the Jolla Store package
+  that ships in the Jolla Store package. Off by default; enable in
+  Settings ("Ilmoita notifikaatiolla") - issue #51
 - Optional **Events View widget** (Sailfish OS 5.x): the current
   price, level ball and level-change forecast on the home screen's
   Events View. The widget QML ships inside the Store package

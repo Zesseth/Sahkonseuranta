@@ -15,6 +15,7 @@ class Settings : public QObject
     Q_PROPERTY(double expensiveThreshold READ expensiveThreshold WRITE setExpensiveThreshold NOTIFY expensiveThresholdChanged)
     Q_PROPERTY(int resolution READ resolution WRITE setResolution NOTIFY resolutionChanged)
     Q_PROPERTY(bool widgetEnabled READ widgetEnabled WRITE setWidgetEnabled NOTIFY widgetEnabledChanged)
+    Q_PROPERTY(bool notificationsEnabled READ notificationsEnabled WRITE setNotificationsEnabled NOTIFY notificationsEnabledChanged)
 
 public:
     explicit Settings(QObject *parent = nullptr,
@@ -32,12 +33,15 @@ public:
     void setResolution(int res);
     bool widgetEnabled() const;
     void setWidgetEnabled(bool enabled);
+    bool notificationsEnabled() const;
+    void setNotificationsEnabled(bool enabled);
 
 signals:
     void cheapThresholdChanged();
     void expensiveThresholdChanged();
     void resolutionChanged();
     void widgetEnabledChanged();
+    void notificationsEnabledChanged();
 
 private:
     void load();
@@ -49,6 +53,7 @@ private:
     double m_expensive = 10.0; // c/kWh, red at or above this
     int m_resolution = 15;     // minutes, 15 or 60
     bool m_widgetEnabled = false; // Events View widget on/off, default off (issue #46)
+    bool m_notificationsEnabled = false; // level-change notification, default off (issue #51)
 };
 
 #endif // SETTINGS_H

@@ -122,6 +122,18 @@ Page {
             }
 
             SectionHeader {
+                text: qsTr("Ilmoitukset")
+            }
+
+            TextSwitch {
+                width: parent.width
+                text: qsTr("Ilmoita notifikaatiolla")
+                description: qsTr("Ilmoitus, kun hintataso vaihtuu (Halpa / Keskitaso / Kallis)")
+                checked: appSettings.notificationsEnabled
+                onClicked: appSettings.notificationsEnabled = checked
+            }
+
+            SectionHeader {
                 text: qsTr("Tietoja")
             }
 

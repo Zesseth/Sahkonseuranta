@@ -68,7 +68,8 @@ errors are what matter here.
 ### Acceptance criteria
 
 - PriceFetcher: `27 checks, 0 failures`
-- Settings: `22 checks, 0 failures` (incl. widgetEnabled default/persist, issue #46)
+- Settings: `27 checks, 0 failures` (incl. widgetEnabled + notificationsEnabled
+  default/persist, issues #46/#51)
 - QML levels test: all functions pass
 - Exit code 0 (no crash, no assertion failure)
 
@@ -144,13 +145,14 @@ sfdk emulator --armv7hl   # or the x86 VM
          setting survives an app restart; the widget (when registered
          via the Chum companion package) renders nothing and stops
          fetching while off
-   - [ ] **Level-change notification** (vibe/level-notifications): the
-         first fetch only sets the baseline (no popup). Change the cheap
-         threshold in Settings so the current price crosses a boundary ->
-         a system notification ("Hinnan taso vaihtui: ...") appears.
-         Restore the threshold -> another notification. Notifications
-         also fire on a real level change at a quarter-hour boundary
-         while the app is in the foreground.
+   - [ ] **Level-change notification** (issue #51): default off — no
+         popup even when the level changes. Enable "Ilmoita
+         notifikaatiolla" in Settings, then change the cheap threshold so
+         the current price crosses a boundary -> a system notification
+         ("Hinnan taso vaihtui: ...") appears. Restore the threshold ->
+         another notification. Notifications also fire on a real level
+         change at a quarter-hour boundary while the app is in the
+         foreground.
    - [ ] At 1 h resolution every x-axis hour label stays centered on its
          own bar across the whole scrollable width (no pile-up at the
          right edge); the midnight label ("00 Su"/"Su") and the vertical

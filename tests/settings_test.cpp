@@ -36,6 +36,7 @@ int main(int argc, char *argv[])
     check(s.expensiveThreshold() == 10.0, "default expensive threshold is 10.0");
     check(s.resolution() == 15, "default resolution is 15 min");
     check(s.widgetEnabled() == false, "default widgetEnabled is false (default off, issue #46)");
+    check(s.notificationsEnabled() == false, "default notificationsEnabled is false (default off, issue #51)");
 
     s.setCheapThreshold(4.5);
     check(s.cheapThreshold() == 5.0, "cheap threshold rounds to whole cents");
@@ -69,12 +70,20 @@ int main(int argc, char *argv[])
     s.setWidgetEnabled(false);
     check(s.widgetEnabled() == false, "widgetEnabled set back to false");
 
+    s.setNotificationsEnabled(true);
+    check(s.notificationsEnabled() == true, "notificationsEnabled set to true");
+    s.setNotificationsEnabled(true);
+    check(s.notificationsEnabled() == true, "setting notificationsEnabled true again is a no-op");
+    s.setNotificationsEnabled(false);
+    check(s.notificationsEnabled() == false, "notificationsEnabled set back to false");
+
     // A fresh instance must read back the persisted values.
     Settings s2(nullptr, org, appl);
     check(s2.cheapThreshold() == 0.0, "cheap threshold persisted");
     check(s2.expensiveThreshold() == 8.0, "expensive threshold persisted");
     check(s2.resolution() == 60, "resolution persisted");
     check(s2.widgetEnabled() == false, "widgetEnabled persisted");
+    check(s2.notificationsEnabled() == false, "notificationsEnabled persisted");
 
     QFile::remove(Settings::settingsFilePath(org, appl));
 

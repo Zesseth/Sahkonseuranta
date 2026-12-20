@@ -36,7 +36,9 @@ Page {
             return
         var first = lastNotifiedLevel === -1
         lastNotifiedLevel = level
-        if (first)
+        // Baseline is always tracked; the notification itself only fires
+        // when the user has enabled it in Settings (default off)
+        if (first || !appSettings.notificationsEnabled)
             return
         levelNotification.summary = qsTr("Hinnan taso vaihtui: %1").arg(page.levelName(level))
         levelNotification.body = qsTr("Nykyinen hinta %1 snt/kWh on nyt %2 (kynnysarvot %3 / %4 snt/kWh).")
