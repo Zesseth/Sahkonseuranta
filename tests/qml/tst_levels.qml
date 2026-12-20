@@ -56,4 +56,56 @@ TestCase {
         }
         compare(notified, [1, 2, 0], "level changes detected: cheap -> middle -> expensive -> cheap")
     }
+
+    // Issue #51: the level-change notification. The first observation only
+    // establishes the baseline (never notifies); after that a real level
+    // change notifies only when notifications are enabled in Settings.
+    function test_shouldNotify_baseline() {
+        compare(Levels.shouldNotify(0, -1, true), false, "first observation is baseline only, even when enabled")
+        compare(Levels.shouldNotify(2, -1, true), false, "first observation expensive is still baseline only")
+        compare(Levels.shouldNotify(1, -1, false), false, "first observation with notifications off")
+    }
+
+    function test_shouldNotify_same_level() {
+        compare(Levels.shouldNotify(1, 1, true), false, "same level never notifies")
+        compare(Levels.shouldNotify(0, 0, true), false)
+        compare(Levels.shouldNotify(2, 2, false), false)
+    }
+
+    function test_shouldNotify_change() {
+        compare(Levels.shouldNotify(1, 0, true), true, "change cheap -> middle notifies when enabled")
+        compare(Levels.shouldNotify(2, 1, true), true, "change middle -> expensive notifies when enabled")
+        compare(Levels.shouldNotify(0, 2, true), true, "change expensive -> cheap notifies when enabled")
+        compare(Levels.shouldNotify(1, 0, false), false, "change does not notify when disabled")
+        compare(Levels.shouldNotify(2, 0, false), false, "even a big jump stays silent when disabled")
+    }
+
+    // Full notification session: baseline, then level changes with the
+    // setting toggled mid-way, mirroring MainPage.checkLevelChange()
+    function test_shouldNotify_session() {
+        var last = -1
+        var enabled = true
+        var notifications = 0
+        var seq = [3.0, 3.2, 7.0, 7.1, 12.0, 1.0] // levels: 0,0,1,1,2,0
+        for (var i = 0; i < seq.length; ++i) {
+            var level = Levels.levelOf(seq[i], 5, 10)
+            if (Levels.shouldNotify(level, last, enabled))
+                notifications++
+            last = level
+        }
+        compare(notifications, 3, "baseline silent, then 3 changes notify (0->1, 1->2, 2->0)")
+
+        // same sequence with notifications disabled: baseline tracked, nothing fires
+        last = -1
+        enabled = false
+        notifications = 0
+        for (var j = 0; j < seq.length; ++j) {
+            var lvl = Levels.levelOf(seq[j], 5, 10)
+            if (Levels.shouldNotify(lvl, last, enabled))
+                notifications++
+            last = lvl
+        }
+        compare(notifications, 0, "disabled: zero notifications, but baseline still tracked")
+        compare(last, 0, "last observed level still updated while disabled")
+    }
 }

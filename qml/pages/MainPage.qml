@@ -32,13 +32,12 @@ Page {
         if (!priceFetcher.hasData)
             return
         var level = levelOf(priceFetcher.displayPrice)
-        if (level === lastNotifiedLevel)
-            return
-        var first = lastNotifiedLevel === -1
-        lastNotifiedLevel = level
         // Baseline is always tracked; the notification itself only fires
-        // when the user has enabled it in Settings (default off)
-        if (first || !appSettings.notificationsEnabled)
+        // on a real level change when enabled in Settings (default off)
+        var notify = Levels.shouldNotify(level, lastNotifiedLevel,
+                                         appSettings.notificationsEnabled)
+        lastNotifiedLevel = level
+        if (!notify)
             return
         levelNotification.summary = qsTr("Hinnan taso vaihtui: %1").arg(page.levelName(level))
         levelNotification.body = qsTr("Nykyinen hinta %1 snt/kWh on nyt %2 (kynnysarvot %3 / %4 snt/kWh).")

@@ -31,3 +31,16 @@ function levelColor(level) {
 function colorOf(price, cheap, expensive) {
     return levelColor(levelOf(price, cheap, expensive))
 }
+
+// Decide whether a level-change notification should fire (issue #51).
+// lastNotified is the level of the previous observation, -1 when nothing
+// has been observed yet: the first observation only establishes the
+// baseline and never notifies. A real level change notifies only when
+// the user has enabled notifications in Settings (default off).
+function shouldNotify(level, lastNotified, enabled) {
+    if (level === lastNotified)
+        return false
+    if (lastNotified === -1)
+        return false
+    return enabled
+}
