@@ -126,7 +126,7 @@ Page {
             TextSwitch {
                 width: parent.width
                 text: qsTr("Ilmoita notifikaatiolla")
-                description: qsTr("Ilmoitus, kun hintataso vaihtuu (Halpa / Keskitaso / Kallis)")
+                description: qsTr("Ilmoitus, kun hintataso vaihtuu")
                 checked: appSettings.notificationsEnabled
                 onClicked: appSettings.notificationsEnabled = checked
             }
