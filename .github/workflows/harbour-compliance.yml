@@ -11,6 +11,10 @@ on:
     branches: [main, 'vibe/**']
   pull_request:
 
+# Fork PRs get read-only access; no secrets are exposed to them.
+permissions:
+  contents: read
+
 jobs:
   static-checks:
     runs-on: ubuntu-latest

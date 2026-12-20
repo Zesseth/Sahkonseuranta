@@ -42,10 +42,34 @@ qmake tests.pro -o Makefile && make && ./pricefetcher_test
 qmake settings_test.pro -o Makefile.settings_test && make -f Makefile.settings_test && ./settings_test
 ```
 
+### QML unit tests (`tests/qml/`)
+
+`qml/components/Levels.js` (shared price-level logic used by the
+level-change notification) is covered by a qmltestrunner test:
+
+```bash
+cd tests/qml
+QT_QPA_PLATFORM=offscreen qmltestrunner -input .
+```
+
+Needs `qtdeclarative5-dev qtdeclarative5-dev-tools` (provides
+`qmltestrunner`). Also run in CI (job `qml-tests`).
+
+### qmllint
+
+```bash
+find qml -name '*.qml' -exec qmllint {} +
+```
+
+Imports not installed on the host (e.g. `Sailfish.Silica`,
+`Nemo.Notifications`) produce "not installed" warnings only — syntax
+errors are what matter here.
+
 ### Acceptance criteria
 
-- PriceFetcher: `16 checks, 0 failures`
+- PriceFetcher: `27 checks, 0 failures`
 - Settings: `17 checks, 0 failures`
+- QML levels test: all functions pass
 - Exit code 0 (no crash, no assertion failure)
 
 The PriceFetcher test needs a network connection. If the API is down,
@@ -109,6 +133,13 @@ sfdk emulator --armv7hl   # or the x86 VM
          ball and the chart bars
    - [ ] Setting resolution to "1 tunti" collapses the chart to 24
          bars; "15 min" restores 96 bars
+   - [ ] **Level-change notification** (vibe/level-notifications): the
+         first fetch only sets the baseline (no popup). Change the cheap
+         threshold in Settings so the current price crosses a boundary ->
+         a system notification ("Hinnan taso vaihtui: ...") appears.
+         Restore the threshold -> another notification. Notifications
+         also fire on a real level change at a quarter-hour boundary
+         while the app is in the foreground.
    - [ ] At 1 h resolution every x-axis hour label stays centered on its
          own bar across the whole scrollable width (no pile-up at the
          right edge); the midnight label ("00 Su"/"Su") and the vertical
