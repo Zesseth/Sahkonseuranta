@@ -384,8 +384,8 @@ Item {
                 y: Theme.paddingSmall
                 horizontalAlignment: Text.AlignHCenter
                 text: visible
-                      ? graph.fmtPrice(graph.bars[graph.pressedIndex].price) + " snt/kWh\n"
-                        + graph.fmtDayTime(graph.bars[graph.pressedIndex].start)
+                      ? graph.fmtDayTime(graph.bars[graph.pressedIndex].start) + "\n"
+                        + graph.fmtPrice(graph.bars[graph.pressedIndex].price) + " snt/kWh"
                       : ""
                 color: Theme.primaryColor
                 font.pixelSize: Theme.fontSizeSmall
