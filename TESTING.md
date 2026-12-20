@@ -133,6 +133,9 @@ sfdk emulator --armv7hl   # or the x86 VM
          ball and the chart bars
    - [ ] Setting resolution to "1 tunti" collapses the chart to 24
          bars; "15 min" restores 96 bars
+   - [ ] Settings -> bottom of the page: "Design-suunnitelma" caption
+         with the "Versio X.Y.Z - GitHub" link as the last items; stays
+         at the bottom when the page content grows
    - [ ] **Level-change notification** (vibe/level-notifications): the
          first fetch only sets the baseline (no popup). Change the cheap
          threshold in Settings so the current price crosses a boundary ->

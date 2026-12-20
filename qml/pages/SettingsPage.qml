@@ -117,6 +117,22 @@ Page {
                 font.pixelSize: Theme.fontSizeSmall
             }
 
+            // Footer: always the last items of the scrollable page, so the
+            // version link stays at the bottom edge even if the settings
+            // above grow and the page becomes scrollable
+            Item {
+                width: parent.width
+                height: Theme.paddingLarge
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                text: qsTr("Design-suunnitelma")
+                color: Theme.secondaryColor
+                font.pixelSize: Theme.fontSizeSmall
+            }
+
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
