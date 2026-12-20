@@ -68,7 +68,7 @@ errors are what matter here.
 ### Acceptance criteria
 
 - PriceFetcher: `27 checks, 0 failures`
-- Settings: `17 checks, 0 failures`
+- Settings: `22 checks, 0 failures` (incl. widgetEnabled default/persist, issue #46)
 - QML levels test: all functions pass
 - Exit code 0 (no crash, no assertion failure)
 
@@ -136,6 +136,12 @@ sfdk emulator --armv7hl   # or the x86 VM
    - [ ] Settings -> bottom of the page: "Design-suunnitelma" caption
          with the "Versio X.Y.Z - GitHub" link as the last items; stays
          at the bottom when the page content grows
+   - [ ] Settings -> "Events View -widgetti" TextSwitch (issue #46):
+         default on; toggling off writes `widgetEnabled=false` to
+         ~/.config/fi.zesseth/sahkonseuranta/settings.ini and the
+         setting survives an app restart; the widget (when registered
+         via the Chum companion package) renders nothing and stops
+         fetching while off
    - [ ] **Level-change notification** (vibe/level-notifications): the
          first fetch only sets the baseline (no popup). Change the cheap
          threshold in Settings so the current price crosses a boundary ->

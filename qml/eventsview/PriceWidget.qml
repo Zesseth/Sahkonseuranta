@@ -15,7 +15,8 @@ Item {
 
     width: parent ? parent.width : Screen.width
     implicitWidth: width
-    implicitHeight: content.height + 2 * Theme.paddingLarge
+    // Off (issue #46): render nothing (zero height) and do no work
+    implicitHeight: widgetEnabled ? content.height + 2 * Theme.paddingLarge : 0
     height: implicitHeight
 
     // Lipstick's Events View keeps enabled widgets instantiated with a
@@ -39,6 +40,10 @@ Item {
     property double cheapThreshold: 5.0
     property double expensiveThreshold: 10.0
     property int resolution: 15 // minutes, 15 or 60
+
+    // Events View widget on/off, read from the app's persisted settings
+    // (issue #46). Default on keeps the current behavior for existing users.
+    property bool widgetEnabled: true
 
     readonly property int currentIndex: findCurrentIndex()
     readonly property var currentEntry: currentIndex >= 0 ? entries[currentIndex] : null
@@ -136,7 +141,7 @@ Item {
 
     function refresh() {
         readSettings()
-        if (active)
+        if (active && widgetEnabled)
             fetch()
     }
 
@@ -148,11 +153,30 @@ Item {
         // The widget has no settings of its own to persist
     }
 
-    Component.onCompleted: if (active) refresh()
+    Component.onCompleted: if (active && widgetEnabled) refresh()
 
     onActiveChanged: {
-        if (active) {
+        if (active && widgetEnabled) {
             refresh()
+        } else {
+            boundaryTimer.stop()
+            if (xhr) {
+                xhr.abort()
+                xhr = null
+                loading = false
+            }
+        }
+    }
+
+    // The widget runs in the Lipstick process and cannot receive the
+    // app's NOTIFY signals, so the toggle is observed when the settings
+    // file is (re-)read; this handler covers a value set in the same
+    // process. When disabled: stop the boundary timer, abort any
+    // in-flight fetch and render nothing.
+    onWidgetEnabledChanged: {
+        if (widgetEnabled) {
+            if (active)
+                refresh()
         } else {
             boundaryTimer.stop()
             if (xhr) {
@@ -216,13 +240,16 @@ Item {
             var cheap = conf.responseText.match(/^cheapThreshold=(\d+)$/m)
             var expensive = conf.responseText.match(/^expensiveThreshold=(\d+)$/m)
             var res = conf.responseText.match(/^resolution=(\d+)$/m)
-            if (cheap || expensive || res) {
+            var widget = conf.responseText.match(/^widgetEnabled=(true|false)$/m)
+            if (cheap || expensive || res || widget) {
                 if (cheap)
                     root.cheapThreshold = parseInt(cheap[1], 10)
                 if (expensive)
                     root.expensiveThreshold = parseInt(expensive[1], 10)
                 if (res && (parseInt(res[1], 10) === 15 || parseInt(res[1], 10) === 60))
                     root.resolution = parseInt(res[1], 10)
+                if (widget)
+                    root.widgetEnabled = widget[1] === "true"
                 return
             }
             readNextSettingsFile(candidates, index + 1)
@@ -270,7 +297,7 @@ Item {
             } else {
                 error = true
             }
-            if (active)
+            if (active && widgetEnabled)
                 scheduleNextFetch()
         }
         req.open("GET", "https://api.porssisahko.net/v2/latest-prices.json")
@@ -287,7 +314,7 @@ Item {
                 xhr = null
                 loading = false
                 error = true
-                if (root.active)
+                if (root.active && root.widgetEnabled)
                     root.scheduleNextFetch()
             }
         }
@@ -304,7 +331,7 @@ Item {
 
     Timer {
         id: boundaryTimer
-        onTriggered: if (root.active) root.fetch()
+        onTriggered: if (root.active && root.widgetEnabled) root.fetch()
     }
 
     Column {
@@ -313,6 +340,7 @@ Item {
         width: parent.width - 2 * Theme.horizontalPageMargin
         y: Theme.paddingLarge
         spacing: Theme.paddingSmall
+        visible: root.widgetEnabled
 
         // The current price (ball + value) with the level name on top
         // and the level-change forecast right below it — the same

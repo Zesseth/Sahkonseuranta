@@ -39,7 +39,8 @@ English. The app collects no user data - see
   Events View. The widget QML ships inside the Store package
   (inert without registration); the registration file is a separate
   companion RPM for OpenRepos/Chum - see
-  [widget/README.md](widget/README.md)
+  [widget/README.md](widget/README.md).
+  The widget can be switched off in Settings (default: on) - issue #46
 - Automatic refresh aligned to the quarter-hour price boundaries,
   immediate fetch when the app activates; paused in the background
 - Prices fetched from the open

@@ -105,6 +105,18 @@ Page {
             }
 
             SectionHeader {
+                text: qsTr("Events View -widgetti")
+            }
+
+            TextSwitch {
+                width: parent.width
+                text: qsTr("Näytä widget Events Viewissä")
+                description: qsTr("Näyttää nykyisen hinnan ja hintatason aloitusnäkymän Events Viewissä")
+                checked: appSettings.widgetEnabled
+                onClicked: appSettings.widgetEnabled = checked
+            }
+
+            SectionHeader {
                 text: qsTr("Tietoja")
             }
 
