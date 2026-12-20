@@ -76,9 +76,8 @@ desktop-file-install --delete-original       \
 * Sun Dec 20 2026 Zesseth <jlahtela@users.noreply.github.com> 1.3.0-1
 - System notification when the price level changes (Halpa/Keskitaso/Kallis)
   via Nemo.Notifications - a Harbour-allowed API, so it ships in the Jolla
-  Store package unlike the Events View widget registration (issue #51).
+  Store package (issue #51).
   Off by default, enabled in Settings ("Ilmoita notifikaatiolla")
-- Settings: on/off toggle for the Events View widget, default off (issue #46)
 - Price chart: threshold lines drawn as solid colored lines with value
   labels so the levels are readable (issue #52); pressing a bar shows its
   price above the bar (issue #53); the scroll position now persists across

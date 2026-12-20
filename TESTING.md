@@ -68,8 +68,8 @@ errors are what matter here.
 ### Acceptance criteria
 
 - PriceFetcher: `27 checks, 0 failures`
-- Settings: `33 checks, 0 failures` (incl. widgetEnabled + notificationsEnabled
-  default/persist, issues #46/#51, and on-disk assertions for all five keys
+- Settings: `27 checks, 0 failures` (incl. notificationsEnabled
+  default/persist, issue #51, and on-disk assertions for all four keys
   right after save as a #47 regression: save() must sync() synchronously)
 - QML levels test: all functions pass
 - Exit code 0 (no crash, no assertion failure)
@@ -139,13 +139,6 @@ sfdk emulator --armv7hl   # or the x86 VM
          very bottom edge of the screen (design decision); when the
          page content grows the page scrolls and the link stays the
          last item at the bottom
-   - [ ] Settings -> "Lisäasetukset" section, TextSwitch
-         "Näytä widget" (issue #46): default off; toggling on writes
-         `widgetEnabled=true` to
-         ~/.config/fi.zesseth/sahkonseuranta/settings.ini and the
-         setting survives an app restart; the widget (when registered
-         via the Chum companion package) renders nothing and stops
-         fetching while off
    - [ ] Price chart scrolling (issue #54): after scrolling left/right,
          the position sticks across a quarter-hour refresh (no snap-back
          to "now"); threshold lines, grid, midnight line, hour labels and
@@ -282,89 +275,6 @@ Store checklist (harbour rules):
 
 ## Test history
 
-- **2026-10-14** Events View widget functional testing on the
-  SailfishOS-5.1.0.11 SDK emulator (VirtualBox, WSL2 host, SDK 3.13.5):
-  - Fresh SFOS 5.1 emulator installed via `sfdk emulator install`
-    (a 5.x emulator image became available; the 4.6 emulator still
-    cannot run third-party widgets). App + companion RPM installed;
-    the widget loads inside Lipstick without a single QML/JS error.
-  - Live-data verification: the widget fetched from
-    api.porssisahko.net inside the Lipstick process (established
-    HTTPS connection observed), rendered the correct level color
-    cross-checked against the live API, updated across the
-    quarter-hour boundary, and stopped all polling while the Events
-    View was closed (zero connections across a boundary).
-  - Two real defects found and fixed:
-    1. The widget's settings fallback assumed `/home/nemo`; SFOS 5.x
-       uses `/home/defaultuser`, and the `/proc/self/environ` read
-       fails on the emulator, so the widget ignored the app's
-       thresholds. The widget now tries `$HOME`, then
-       `/home/defaultuser`, then `/home/nemo`, reading both the
-       sandboxed settings file and the legacy QSettings file.
-    2. The app's QSettings file (`~/.config/fi.zesseth/sahkonseuranta.conf`)
-       is NOT whitelisted by sailjail (only the `sahkonseuranta`
-       directory is), so user settings silently vanished in the
-       sandbox. Settings now persist at
-       `~/.config/fi.zesseth/sahkonseuranta/settings.ini` inside the
-       whitelisted directory; unit tests updated accordingly
-       (Settings 17 checks, 0 failures). Threshold change verified
-       end to end: app UI → settings.ini → widget recolor.
-  - Layout per user feedback: the level moved onto the price row and
-    the ball enlarged (less vertical space for notifications).
-  - Airplane mode (network cut on the emulator): Lipstick stayed
-    alive. Improvement made: a failed fetch with stale data now
-    replaces the forecast line with "Ei yhteyttä" instead of
-    silently showing an old price as current.
-  - Store validation re-run after every change: `sfdk check`
-    "Validation succeeded" (0 errors).
-- **2026-10-14** Second Events View widget review round (branch
-  vibe/events-view-widget-2828ea, host build, SDK 3.13.5):
-  - Unit tests re-run against the live API: PriceFetcher
-    26 checks, 0 failures; Settings 17 checks, 0 failures.
-  - Security/efficiency review of the widget found one defect,
-    now fixed: a non-numeric `price` value in the API response is
-    skipped like an invalid date, so `NaN` can never reach the
-    Lipstick UI (the app's C++ side already degraded it to 0.0).
-  - After the fix: `sfdk build` OK and `sfdk check` reports
-    **Validation succeeded** (0 errors); the Store RPM ships the
-    fixed `qml/eventsview/PriceWidget.qml` (sha256-verified).
-  - Companion RPM: rpmlint 0 errors (known AGPL tag warning only);
-    `sfdk check` on the companion fails on the
-    `/usr/share/lipstick/` path, confirming the Store/companion
-    split is required.
-  - `qmllint` was not runnable on this host (the host wrapper
-    points to a missing binary); the QML change is covered by the
-    rebuild above.
-- **2026-10-14** Events View widget review round (branch
-  vibe/events-view-widget-2828ea, WSL2 Debian, SDK 3.13.5):
-  - Unit tests re-run against the live API: PriceFetcher
-    26 checks, 0 failures; Settings 17 checks, 0 failures.
-  - `qmllint` (Ubuntu 22.04 host, Qt 5.15) clean on every QML
-    file including `qml/eventsview/PriceWidget.qml`.
-  - `sfdk build` OK for SailfishOS-4.6.0.13-armv7hl,
-    SailfishOS-4.6.0.13-i486 and SailfishOS-5.1.0.11-i486; the
-    RPM ships `qml/eventsview/PriceWidget.qml` under
-    `/usr/share/harbour-sahkonseuranta/` (md5-verified against
-    the source).
-  - `sfdk check` (harbour validator): **Validation succeeded**
-    on a release-style build (tagged, Version 1.0.0). Dev
-    builds only fail the "version must contain digits and
-    periods" rule because sfdk appends a +branch.sha suffix.
-  - The companion RPM builds noarch via `sfdk build` in
-    `widget/` and contains exactly
-    `/usr/share/lipstick/eventswidgets/harbour-sahkonseuranta.json`;
-    Requires `harbour-sahkonseuranta >= 1.0.0`; rpmlint: 0
-    errors (known AGPL tag warning only).
-  - Research findings baked into the code: SFOS 4.6
-    lipstick-jolla-home has **no third-party Events View widget
-    loader** (`EventsWidgetsModel` exists only in 5.x), the
-    active gate is now `visible && eventsViewVisible` with a
-    safe fallback, the `/proc/self/environ` HOME match is
-    anchored, and the descriptor carries `available_path`.
-  - Still open: functional widget verification on a SFOS 5.x
-    device (checklist in section 6). The 4.6 emulator cannot
-    show third-party widgets and no 5.x emulator image was
-    available in this environment.
 - **2026-10-11** Re-ran the full unit test suite under WSL2 Debian
   after the price-ball/settings rework: PriceFetcher 11 checks, 0
   failures (including new displayPrice checks); Settings 13 checks,

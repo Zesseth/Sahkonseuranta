@@ -24,8 +24,7 @@ Page {
 
     // Last price level a notification was published for; -1 = none yet.
     // The first fetch only establishes the baseline, later level changes
-    // publish a system notification (allowed Harbour API, unlike the
-    // Events View widget registration).
+    // publish a system notification (a Harbour-allowed API).
     property int lastNotifiedLevel: -1
 
     function checkLevelChange() {

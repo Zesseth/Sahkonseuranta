@@ -10,7 +10,6 @@ namespace {
 const char *kKeyCheap = "cheapThreshold";
 const char *kKeyExpensive = "expensiveThreshold";
 const char *kKeyResolution = "resolution";
-const char *kKeyWidgetEnabled = "widgetEnabled";
 const char *kKeyNotificationsEnabled = "notificationsEnabled";
 // The green threshold must always be strictly below the red one.
 // Thresholds are whole cents.
@@ -51,20 +50,6 @@ double Settings::expensiveThreshold() const
 int Settings::resolution() const
 {
     return m_resolution;
-}
-
-bool Settings::widgetEnabled() const
-{
-    return m_widgetEnabled;
-}
-
-void Settings::setWidgetEnabled(bool enabled)
-{
-    if (m_widgetEnabled == enabled)
-        return;
-    m_widgetEnabled = enabled;
-    save();
-    emit widgetEnabledChanged();
 }
 
 bool Settings::notificationsEnabled() const
@@ -135,7 +120,6 @@ void Settings::load()
     const int res = s.value(QString::fromLatin1(kKeyResolution), 15).toInt();
     if (res == 15 || res == 60)
         m_resolution = res;
-    m_widgetEnabled = s.value(QString::fromLatin1(kKeyWidgetEnabled), false).toBool();
     m_notificationsEnabled = s.value(QString::fromLatin1(kKeyNotificationsEnabled), false).toBool();
 }
 
@@ -145,7 +129,6 @@ void Settings::save()
     s.setValue(QString::fromLatin1(kKeyCheap), m_cheap);
     s.setValue(QString::fromLatin1(kKeyExpensive), m_expensive);
     s.setValue(QString::fromLatin1(kKeyResolution), m_resolution);
-    s.setValue(QString::fromLatin1(kKeyWidgetEnabled), m_widgetEnabled);
     s.setValue(QString::fromLatin1(kKeyNotificationsEnabled), m_notificationsEnabled);
     // Flush synchronously: relying on the QSettings destructor lost all
     // settings on device when the app was killed or the phone rebooted
