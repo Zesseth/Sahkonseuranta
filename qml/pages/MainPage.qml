@@ -157,7 +157,7 @@ Page {
 
             PageHeader {
                 id: header
-                title: qsTr("Pörssisähkö tänään")
+                title: qsTr("Pörssisähkö")
             }
 
             // No data or loading placeholder
