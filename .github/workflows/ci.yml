@@ -13,6 +13,11 @@ permissions:
 jobs:
   unit-tests:
     runs-on: ubuntu-24.04
+    env:
+      # The app works in Finnish local time (Europe/Helsinki); the
+      # weekday checks in the pricefetcher test depend on the local
+      # timezone, so pin it instead of the runner's default UTC.
+      TZ: Europe/Helsinki
     steps:
       - uses: actions/checkout@v4
 
