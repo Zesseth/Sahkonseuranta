@@ -24,7 +24,7 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME}"
           if gh release view "$tag" >/dev/null 2>&1; then
-            gh release edit "$tag" --title "$tag" --notes-file store/recent-changes-en.md
+            gh release edit "$tag" --title "$tag" --notes-file store/03-recent-changes-en.md
           else
-            gh release create "$tag" --title "$tag" --notes-file store/recent-changes-en.md
+            gh release create "$tag" --title "$tag" --notes-file store/03-recent-changes-en.md
           fi

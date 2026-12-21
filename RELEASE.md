@@ -2,7 +2,7 @@
 
 Releases are cut from `main` using semver tags (`vX.Y.Z`). Pushing a tag
 triggers [.github/workflows/release.yml](.github/workflows/release.yml),
-which publishes a GitHub Release with `store/recent-changes-en.md` as the
+which publishes a GitHub Release with `store/03-recent-changes-en.md` as the
 release notes. The Jolla Harbour submission is done manually afterwards —
 see [store/harbour-instructions.md](store/harbour-instructions.md).
 
@@ -21,9 +21,13 @@ The version lives in three places and must be bumped in all of them:
 2. **Release preparation** on a short-lived branch `release/vX.Y.Z`, as a
    normal PR to `main`:
    - bump the version in the three files above,
-   - prepend a `Version X.Y.Z:` section to `store/recent-changes-fi.md` and
-     `store/recent-changes-en.md`,
-   - refresh store descriptions/screenshots if the release changes them,
+   - replace the contents of `store/03-recent-changes-fi.md` and
+     `store/03-recent-changes-en.md` with the new version's changelog
+     (the files hold only the latest version, so the whole file can be
+     pasted into the Harbour form and used as GitHub Release notes;
+     older versions remain in git history),
+   - refresh store descriptions (`store/01-description-*.md`) and
+     screenshots if the release changes them,
    - check that [store/harbour-instructions.md](store/harbour-instructions.md)
      still matches reality.
 3. The maintainer reviews and approves the PR, then it is merged to `main`.

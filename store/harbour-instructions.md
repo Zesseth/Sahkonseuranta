@@ -1,54 +1,84 @@
-# Jolla Harbour -lähetysohjeet (Sähkönseuranta)
+# Harbour-lähetys — copy-paste-ohje portaalin kenttäjärjestyksessä
 
-Kun uusi versio on valmis (tag + release + RPM:t kohdallaan), täytä Harbour-lomake näin.
+Täytä lomake osoitteessa https://harbour.jolla.com:
+**My content → Sähkönseuranta → Submit new version** ja etene ylhäältä alas
+tässä järjestyksessä. Jokaisen kentän sisältö on valmiina tiedostossa tai
+tässä ohjeessa — kopioi sellaisenaan.
 
-## Polku
-1. Kirjaudu https://harbour.jolla.com
-2. "My content" → Sähkönseuranta → "Submit new version" (tämä vie suoraan lomakkeelle; erillistä "Upload new version" -nappia ei välttämättä näy)
-3. Täytä kentät, liitä binäärit, Submit → QA → julkaisu
+Store-materiaalien tiedostot on nimetty portaalin kenttäjärjestyksen mukaan
+(01 = Description, 02 = Summary, 03 = Recent changes, 08 = Message to QA).
 
-## Kenttä kentältä
+## 1. Description (Kuvaus)
+- **FI-välilehti:** kopioi tiedoston `01-description-fi.md` koko sisältö
+- **EN-välilehti:** kopioi tiedoston `01-description-en.md` koko sisältö
 
-| Kenttä | Mitä laitetaan |
+## 2. Summary (Tiivistelmä, max 200 merkkiä)
+- **FI:** `02-summary-fi.md`, **EN:** `02-summary-en.md` — kopioi koko sisältö
+
+## 3. Recent changes (Muutokset tässä versiossa)
+- **FI:** `03-recent-changes-fi.md`, **EN:** `03-recent-changes-en.md` — kopioi koko sisältö
+- Tiedostoissa on **vain tämän version (1.3.0) muutokset**; vanhempien
+  versioiden tekstit säilyvät git-historiassa
+  (`git show v1.2.2:store/03-recent-changes-fi.md` tms.).
+
+## 4. Yleiset valinnat
+| Kenttä | Arvo |
 |---|---|
-| Description | `description-fi.md` (FI-välilehti) / `description-en.md` (EN) — pelkkä teksti, copypaste sellaisenaan |
-| Summary | `summary-fi.md` / `summary-en.md` (max 200 merkkiä) |
-| Recent changes | `recent-changes-fi.md` / `recent-changes-en.md` |
-| Category | Utilities |
+| Category | **Utilities** |
+| Binaries | lataa molemmat: `RPMS/harbour-sahkonseuranta-1.3.0-1.armv7hl.rpm` ja `RPMS/harbour-sahkonseuranta-1.3.0-1.aarch64.rpm` (repo-juuren `RPMS/`-kansio, gitignorettu; samat tiedostot myös GitHub-releasen liitteinä) |
+| From OS version (Compatibility) | **jätä tyhjäksi / default** — havaitut versiot 3.4.0.* … 5.1.0.* käyvät kaikki |
+| Device type | **Phone** |
 | Package name | lukittu: `harbour-sahkonseuranta` |
-| Binaries | `RPMS/harbour-sahkonseuranta-<versio>-1.armv7hl.rpm` **ja** `...-1.aarch64.rpm` |
-| From OS version | **Jätä tyhjäksi / default** — havaitut versiot 3.4.0.* … 5.1.0.* käyvät kaikki |
-| Device type | Phone |
-| Icon | `store/icon-172x172.png` (172×172) |
-| Screenshots | `store/screenshots/01-main-page.png` (1080×2400); lisää halutessasi toinen kuva samasta kansiosta |
-| Cover image | `store/screenshots/cover-1080x540.png` (1080×540) |
-| Website | tyhjä tai https://github.com/Zesseth/Sahkonseuranta |
-| Email | oma sähköposti (Jolla ottaa yhteyttä QA:n yhteydessä) |
+
+## 5. Visual Assets
+| Kenttä | Tiedosto |
+|---|---|
+| Icon | `icon-172x172.png` (172×172) |
+| Screenshots | `screenshots/01-main-page.png` (1080×2400, päivitetty 1.3.0:n ulkoasuun: otsikko "Pörssisähkö", kynnysviivat Y-akselin arvoilla). **Lisää toinen kuva (esim. asetussivu) kun se on otettu** — julkaisuchecklist vaatii vähintään 2 kuvaa, kumpikin vähintään 1080 px leveä |
+| Cover image | `screenshots/cover-1080x540.png` (1080×540) |
+
+Kuvan ottaminen emulaattorissa: lipstickin screenshot-API (root, session bus):
+```
+ssh -p 2239 root@127.0.0.1 \
+  "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/100000/dbus/user_bus_socket \
+   dbus-send --session --print-reply --dest=com.jolla.lipstick \
+   /org/nemomobile/lipstick/screenshot \
+   org.nemomobile.lipstick.saveScreenshot string:/home/defaultuser/Pictures/shot.png"
+```
+Natiivikuva on 720×1600 → skaalaa 1.5× (1080×2400) Lanczosilla + kevyt
+unsharp mask, jotta teksti pysyy terävänä. VirtualBoxin oma kaappaus on vain
+puoli resoluutiota — älä käytä sitä store-kuvaan. Oikealla laitteella käytä
+järjestelmän screenshot-elettä.
+
+## 6. Contact Details
+| Kenttä | Arvo |
+|---|---|
+| Email | **oma sähköpostiosoite** (Jolla ottaa yhteyttä QA:n yhteydessä; pidetään repo ulkopuolella) |
+| Website | https://github.com/Zesseth/Sahkonseuranta |
 | Privacy policy | https://github.com/Zesseth/Sahkonseuranta/blob/main/PRIVACY.md |
 | Open source project URL | https://github.com/Zesseth/Sahkonseuranta |
-| License | AGPL-3.0-or-later (lomakkeessa oma kenttä — ei kuvaukseen) |
-| Publish the app | "Immediately after QA" |
-| Message to QA | ks. alla |
+| License | **AGPL-3.0-or-later** (lomakkeen oma kenttä — ei kuvaukseen) |
+
+## 7. Publish settings
+Oma valintasi — ei valmisteltu tähän ohjeeseen. (Aiemmin käytetty
+"Immediately after QA".)
+
+## 8. Message to QA
+Kopioi tiedoston `08-message-to-qa.md` koko sisältö.
 
 ## Versiointi (tärkeää)
-- Päivityksessä **RPM Version pitää kasvaa** (esim. 1.2.0 → 1.2.1), pelkkä Release ei riitä.
-- **Release = 1** aina store-julkaisussa; Releaseä nostetaan vain kehitysasennuksissa (sama versionimi ei mene pkconille kahdesti).
-- Binäärit eivät mene git-repoon (gitignore: `RPMS/`, `*.rpm`) — ne menevät GitHub-releasen assetteihin ja Harboriin.
+- Päivityksessä **RPM Version pitää kasvaa** (esim. 1.2.2 → 1.3.0), pelkkä
+  Release ei riitä.
+- **Release = 1** aina store-julkaisussa; Releaseä nostetaan vain
+  kehitysasennuksissa.
+- Binäärit eivät mene git-repoon (gitignore: `RPMS/`, `*.rpm`) — ne menevät
+  GitHub-releasen assetteihin ja Harboriin.
 
-## Message to QA (suomeksi, voi copypasteta)
-```
-Ei tunnuksia eikä salasanoja; appi pyytää vain Internet-luvan.
-Uutta versiossa 1.3.0: hintatason vaihtumisen ilmoitukset ja kuvaajan
-hintarajaviivat arvoineen. Ilmoitusten tarkistus: kytke Asetuksista
-"Ilmoita notifikaatiolla" päälle ja pidä sovellus auki varttitunnin
-hintavaihteen yli — jos hinta ylittää asettamasi rajan, ilmoitus tulee.
-Kuvaajassa hintarajojen viivat ja niiden arvot näkyvät Y-akselilla, ja
-palkkia painamalla näkyy palkin ajankohta ja hinta.
-```
-
-## Tarkistuslist ennen Submit
-- [ ] Version kasvanut (spec/yaml/CMakeLists samat)
-- [ ] `sfdk check` 0 errors
+## Tarkistuslista ennen Submit
+- [ ] Version kasvanut (spec/yaml/CMakeLists samat: **1.3.0**, Release 1)
+- [ ] `sfdk check` 0 errors molemmille arch-RPM:ille (varmistettu 21.12.2026:
+      armv7hl + aarch64, kummallekin 0 errors omassa build-kontekstissaan)
 - [ ] Molemmat arch-RPM:t mukana (armv7hl + aarch64)
-- [ ] Kuvat oikeista kokoluokista (≥1080 px leveä, ikoni 172×172, cover 1080×540)
-- [ ] Tekstit copypastettu store/*.md -tiedostoista sellaisenaan
+- [ ] Screenshots ajantasalla (1080×2400) ja mielellään vähintään 2 kuvaa
+- [ ] Ikoni 172×172 ja cover 1080×540 mukana
+- [ ] Tekstit copypastettu tiedostoista sellaisenaan (FI- ja EN-välilehdet)
