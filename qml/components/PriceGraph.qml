@@ -317,7 +317,7 @@ Item {
                             return
                         var y = height - graph.yFromBottom(value)
                         ctx.strokeStyle = Theme.primaryColor
-                        ctx.lineWidth = 7
+                        ctx.lineWidth = 5
                         ctx.beginPath()
                         ctx.moveTo(0, y)
                         ctx.lineTo(width, y)
@@ -442,6 +442,10 @@ Item {
                      && graph.cheapThreshold <= graph.maxV
             text: graph.fmtThreshold(graph.cheapThreshold)
             color: graph.barColor(graph.cheapThreshold)
+            // outline in the ambience-adaptive theme color keeps the
+            // level-colored text readable over bars and any background
+            style: Text.Outline
+            styleColor: Theme.primaryColor
             font.pixelSize: Theme.fontSizeSmall
             font.bold: true
         }
@@ -457,6 +461,8 @@ Item {
                      && graph.expensiveThreshold <= graph.maxV
             text: graph.fmtThreshold(graph.expensiveThreshold)
             color: graph.barColor(graph.expensiveThreshold)
+            style: Text.Outline
+            styleColor: Theme.primaryColor
             font.pixelSize: Theme.fontSizeSmall
             font.bold: true
         }
