@@ -316,8 +316,10 @@ Item {
                         if (value < graph.minV || value > graph.maxV)
                             return
                         var y = height - graph.yFromBottom(value)
-                        ctx.strokeStyle = Theme.primaryColor
-                        ctx.lineWidth = 5
+                        ctx.strokeStyle = Qt.rgba(Theme.primaryColor.r,
+                                                  Theme.primaryColor.g,
+                                                  Theme.primaryColor.b, 0.6)
+                        ctx.lineWidth = 4
                         ctx.beginPath()
                         ctx.moveTo(0, y)
                         ctx.lineTo(width, y)
