@@ -456,7 +456,7 @@ Item {
                 // same white/theme casing as the threshold lines, so the
                 // color key stays visible even over same-colored bars
                 border.width: 1.5
-                border.color: Theme.primaryColor
+                border.color: Theme.secondaryColor
             }
             Label {
                 id: cheapLabel
@@ -464,7 +464,7 @@ Item {
                 anchors.leftMargin: Theme.paddingSmall / 2
                 anchors.verticalCenter: parent.verticalCenter
                 text: graph.fmtThreshold(graph.cheapThreshold)
-                color: Theme.primaryColor
+                color: Theme.secondaryColor
                 // same tiny size as the grid/axis labels (user feedback)
                 font.pixelSize: Theme.fontSizeTiny
                 font.bold: true
@@ -490,7 +490,7 @@ Item {
                 radius: 2
                 color: graph.barColor(graph.expensiveThreshold)
                 border.width: 1.5
-                border.color: Theme.primaryColor
+                border.color: Theme.secondaryColor
             }
             Label {
                 id: expensiveLabel
@@ -498,7 +498,7 @@ Item {
                 anchors.leftMargin: Theme.paddingSmall / 2
                 anchors.verticalCenter: parent.verticalCenter
                 text: graph.fmtThreshold(graph.expensiveThreshold)
-                color: Theme.primaryColor
+                color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeTiny
                 font.bold: true
             }
