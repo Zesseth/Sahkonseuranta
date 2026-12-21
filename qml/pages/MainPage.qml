@@ -26,11 +26,28 @@ Page {
     // The first fetch only establishes the baseline, later level changes
     // publish a system notification (a Harbour-allowed API).
     property int lastNotifiedLevel: -1
+    // Resolution the level baseline was taken at; a switch re-baselines
+    // silently because displayPrice changes by design (review fix)
+    property int levelBaselineResolution: appSettings.resolution
 
     function checkLevelChange() {
         if (!priceFetcher.hasData)
             return
+        // Notify only when the ongoing interval is actually present in the
+        // data — a gap must not publish based on a stale price (review
+        // fix). Negative prices are valid and simply fall into the cheap
+        // level, so they are not filtered here.
+        if (priceFetcher.nowIndex < 0)
+            return
         var level = levelOf(priceFetcher.displayPrice)
+        // A resolution switch changes displayPrice by design (quarter price
+        // vs hour average): re-baseline silently instead of publishing a
+        // spurious "level changed" notification (review fix)
+        if (appSettings.resolution !== levelBaselineResolution) {
+            levelBaselineResolution = appSettings.resolution
+            lastNotifiedLevel = level
+            return
+        }
         // Baseline is always tracked; the notification itself only fires
         // on a real level change when enabled in Settings (default off)
         var notify = Levels.shouldNotify(level, lastNotifiedLevel,

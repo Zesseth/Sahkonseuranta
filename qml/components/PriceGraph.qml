@@ -324,15 +324,19 @@ Item {
                     solidH(graph.barColor(graph.expensiveThreshold), graph.expensiveThreshold)
                     ctx.lineWidth = 1
 
-                    // Pressed bar (issue #53): white dashed connector from
-                    // the top label down to the top of the pressed bar
+                    // Pressed bar (issue #53): dashed connector from the
+                    // top label down to the top of the pressed bar. Theme
+                    // color at 0.8 opacity stays readable on both light and
+                    // dark ambiences (review fix; was hardcoded white).
                     if (graph.pressedIndex >= 0 && graph.pressedIndex < graph.bars.length) {
                         var bx = graph.barX(graph.pressedIndex) + graph.barWidth / 2
                         var bp = graph.bars[graph.pressedIndex].price
                         var barTop = height - graph.yFromBottom(Math.max(bp, 0))
                         var from = Theme.paddingSmall + pressedPriceLabel.height
                         if (barTop > from) {
-                            ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.8)
+                            ctx.strokeStyle = Qt.rgba(Theme.primaryColor.r,
+                                                      Theme.primaryColor.g,
+                                                      Theme.primaryColor.b, 0.8)
                             ctx.beginPath()
                             var yy = from
                             while (yy < barTop) {
@@ -409,9 +413,22 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: Theme.paddingSmall
             // label sits on top of the line (bottom edge on the line) so it
-            // doesn't blend into the threshold line itself
-            y: Math.min(Math.max(parent.height - graph.yFromBottom(graph.cheapThreshold) - height - Theme.paddingSmall / 2, 0),
-                        parent.height - height)
+            // doesn't blend into the threshold line itself. Collision
+            // handling (review fix): when the two threshold lines are
+            // closer than one label height (e.g. cheap/expensive 1 cent
+            // apart), the cheap label moves below its own line so the two
+            // value labels never overlap.
+            y: {
+                var lineY = parent.height - graph.yFromBottom(graph.cheapThreshold)
+                var expLineY = parent.height - graph.yFromBottom(graph.expensiveThreshold)
+                var expVisible = graph.bars.length > 0
+                        && graph.expensiveThreshold >= graph.minV
+                        && graph.expensiveThreshold <= graph.maxV
+                var y = lineY - height - Theme.paddingSmall / 2
+                if (expVisible && lineY - expLineY < height)
+                    y = lineY + Theme.paddingSmall / 2
+                return Math.min(Math.max(y, 0), parent.height - height)
+            }
             visible: graph.bars.length > 0 && graph.cheapThreshold >= graph.minV
                      && graph.cheapThreshold <= graph.maxV
             text: graph.fmtThreshold(graph.cheapThreshold)

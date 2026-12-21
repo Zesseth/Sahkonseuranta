@@ -146,11 +146,14 @@ sfdk emulator --armv7hl   # or the x86 VM
          view still starts at the "now" bar
    - [ ] Price chart threshold lines (issue #52): solid colored lines
          (green/red) with value labels at the right edge, clearly
-         distinguishable from the 5-cent gray grid, also when scrolled
+         distinguishable from the 5-cent gray grid, also when scrolled;
+         with thresholds 1 cent apart the two value labels do not overlap
+         (the lower one moves below its line)
    - [ ] Press/hold a chart bar (issue #53): a two-line label (price
          "13,45 snt/kWh" then day+time "Su 19:30") appears at the top edge
          of the plot, centered on the bar, connected to the bar with a
-         white dashed vertical line; the bar gets the same highlight as
+         theme-colored dashed vertical line (readable on light and dark
+         ambiences); the bar gets the same highlight as
          the "now" bar; dragging moves the label with the touched bar
          while the chart can still be flick-scrolled; releasing hides it
    - [ ] **Level-change notification** (issue #51): default off — no
@@ -161,7 +164,9 @@ sfdk emulator --armv7hl   # or the x86 VM
          ("Hinnan taso vaihtui: ...") appears. Restore the threshold ->
          another notification. Notifications also fire on a real level
          change at a quarter-hour boundary while the app is in the
-         foreground.
+         foreground. Switching 15 min <-> 1 h resolution re-baselines
+         silently (no spurious notification), and no notification is
+         published while the ongoing interval is missing from the data.
    - [ ] At 1 h resolution every x-axis hour label stays centered on its
          own bar across the whole scrollable width (no pile-up at the
          right edge); the midnight label ("00 Su"/"Su") and the vertical
