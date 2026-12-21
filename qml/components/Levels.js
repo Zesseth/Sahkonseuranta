@@ -44,3 +44,39 @@ function shouldNotify(level, lastNotified, enabled) {
         return false
     return enabled
 }
+
+// Smallest "nice" step (1/2/5 x 10^n) that is >= baseStep and keeps
+// range/step <= maxCount. Bounding the step keeps the number of grid
+// ticks and grid lines bounded even for extreme configured thresholds
+// (re-review fix: a 1,000,000 cent threshold used to create 100k label
+// delegates and 200k canvas grid lines on the UI thread). Normal ranges
+// keep their original steps (10 above zero, 5 below / for the grid).
+function boundedStep(range, baseStep, maxCount) {
+    if (!(range > 0))
+        return baseStep
+    var candidates = []
+    for (var e = -2; e <= 8; ++e) {
+        var mag = Math.pow(10, e)
+        candidates.push(1 * mag, 2 * mag, 5 * mag)
+    }
+    candidates.sort(function(a, b) { return a - b })
+    for (var i = 0; i < candidates.length; ++i) {
+        var s = candidates[i]
+        if (s >= baseStep && range / s <= maxCount)
+            return s
+    }
+    return candidates[candidates.length - 1]
+}
+
+// Y axis tick values: negative side with negStep, zero, then positive
+// side from posStep upwards. Steps come from boundedStep() so the tick
+// count stays bounded for any range.
+function buildYTicks(tickBottom, tickTop, negStep, posStep) {
+    var t = []
+    for (var v = tickBottom; v < 0; v += negStep)
+        t.push(v)
+    t.push(0)
+    for (var v2 = posStep; v2 <= tickTop + 0.001; v2 += posStep)
+        t.push(v2)
+    return t
+}

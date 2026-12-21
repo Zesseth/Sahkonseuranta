@@ -50,16 +50,49 @@ def load_conf(path, url):
             if ln.strip() and not ln.lstrip().startswith("#")}
 
 
-def glob_to_regex(pattern):
-    """Translate the validator conf glob syntax (bash extglob subset:
-    *, (*), ?, [...]) into a compiled regex."""
+def _translate_glob(pat):
+    """Translate one bash-extglob pattern body to regex source (no
+    anchors). Supports the constructs used by the official validator
+    confs: plain globs (* ? [...]), literal parentheses (libz.so.1(*)
+    means literal '(' any ')' — NOT an extglob group), and the extglob
+    operators *(...), +(...), ?(...), @(...) and !(...), including
+    negated groups inside literal parens such as
+    libc.so.6(!(GLIBC_PRIVATE))."""
     out = []
     i = 0
-    while i < len(pattern):
-        c = pattern[i]
-        if pattern.startswith("(*)", i):
-            out.append(".*")
-            i += 3
+    while i < len(pat):
+        c = pat[i]
+        if c in "*+?@!" and i + 1 < len(pat) and pat[i + 1] == "(":
+            # extglob operator group: find the matching close paren
+            depth = 1
+            j = i + 2
+            while j < len(pat) and depth:
+                if pat[j] == "(":
+                    depth += 1
+                elif pat[j] == ")":
+                    depth -= 1
+                j += 1
+            inner = pat[i + 2:j - 1]
+            nxt = pat[j] if j < len(pat) else ""
+            if c == "@":
+                alts = inner.split("|")
+                out.append("(?:" + "|".join(_translate_glob(a) for a in alts) + ")")
+            elif c == "*":
+                out.append("(?:" + _translate_glob(inner) + ")*")
+            elif c == "+":
+                out.append("(?:" + _translate_glob(inner) + ")+")
+            elif c == "?":
+                out.append("(?:" + _translate_glob(inner) + ")?")
+            else:  # c == "!": negated group
+                inner_re = _translate_glob(inner)
+                if nxt == ")":
+                    # official conf shape: name(!(X)) — assert X followed
+                    # by the literal closing paren does not appear here,
+                    # then consume the group content up to that paren
+                    out.append("(?!" + inner_re + "\\))[^)]*")
+                else:
+                    out.append("(?!" + inner_re + "$).*")
+            i = j
         elif c == "*":
             out.append(".*")
             i += 1
@@ -67,17 +100,25 @@ def glob_to_regex(pattern):
             out.append(".")
             i += 1
         elif c == "[":
-            j = pattern.find("]", i)
+            j = pat.find("]", i)
             if j == -1:
                 out.append(re.escape(c))
                 i += 1
             else:
-                out.append(pattern[i:j + 1])
+                out.append(pat[i:j + 1])
                 i = j + 1
         else:
+            # includes literal ( and ) when not an extglob operator
             out.append(re.escape(c))
             i += 1
-    return re.compile("^" + "".join(out) + "$")
+    return "".join(out)
+
+
+def glob_to_regex(pattern):
+    """Compile a validator conf pattern with bash extglob semantics
+    (re-review fix: the previous subset accepted libz.so.1-unapproved
+    and rejected valid libc.so.6(GLIBC_2.34))."""
+    return re.compile("^" + _translate_glob(pattern) + "$")
 
 
 def make_matcher(allowed):

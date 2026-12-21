@@ -85,12 +85,28 @@ Item {
     readonly property double minV: baseBottom - (baseBottom < 0.0 ? headroom : 0.0)
     readonly property double maxV: baseTop + headroom
 
-    // True when a grid tick coincides with a configured threshold: the
-    // grid label is then hidden so the bold threshold value replaces it
-    // instead of two numbers overlapping at the same height.
-    function isThresholdValue(v) {
-        return Math.abs(v - cheapThreshold) < 0.001
-                || Math.abs(v - expensiveThreshold) < 0.001
+    readonly property bool cheapThresholdVisible: bars.length > 0
+            && cheapThreshold >= minV && cheapThreshold <= maxV
+    readonly property bool expensiveThresholdVisible: bars.length > 0
+            && expensiveThreshold >= minV && expensiveThreshold <= maxV
+    readonly property double axisLabelH: Theme.fontSizeTiny * 1.5
+
+    // Hide a grid label when its rendered position would intersect
+    // either FINAL threshold-label position (re-review fix: hiding only
+    // exact value matches was not enough — a threshold of 9 sits right
+    // next to the 10 tick, and clamping can stack labels). References
+    // the actual label items so their post-clamp positions are used.
+    function gridLabelCollides(v) {
+        var h = axisLabelH
+        var gy = yAxis.height - yFromBottom(v) - h / 2
+        gy = Math.min(Math.max(gy, 0), yAxis.height - h)
+        if (expensiveThresholdVisible
+                && Math.abs(gy - expensiveLabel.y) < Math.max(h, expensiveLabel.height))
+            return true
+        if (cheapThresholdVisible
+                && Math.abs(gy - cheapLabel.y) < Math.max(h, cheapLabel.height))
+            return true
+        return false
     }
     readonly property double pxPerUnit: plotArea.height / Math.max(maxV - minV, 0.001)
     readonly property double zeroFromBottom: (0.0 - minV) * pxPerUnit
@@ -111,16 +127,15 @@ Item {
         return [qsTr("Su"), qsTr("Ma"), qsTr("Ti"), qsTr("Ke"), qsTr("To"), qsTr("Pe"), qsTr("La")][date.getDay()]
     }
 
-    // Y axis ticks: every five cents below zero, every ten above
-    readonly property var yTicks: {
-        var t = []
-        for (var v = tickBottom; v < 0; v += 5)
-            t.push(v)
-        t.push(0)
-        for (var v2 = 10; v2 <= tickTop; v2 += 10)
-            t.push(v2)
-        return t
-    }
+    // Y axis ticks. Steps are bounded with Levels.boundedStep so the
+    // tick count stays small even for extreme configured thresholds
+    // (re-review fix: a 1,000,000 cent threshold used to create 100k
+    // label delegates). Normal ranges keep 5 below zero / 10 above.
+    readonly property double yTickStepNeg: Levels.boundedStep(-tickBottom, 5, 6)
+    readonly property double yTickStepPos: Levels.boundedStep(tickTop, 10, 12)
+    readonly property double gridStep: Levels.boundedStep(tickTop - tickBottom, 5, 40)
+    readonly property var yTicks: Levels.buildYTicks(tickBottom, tickTop,
+                                                     yTickStepNeg, yTickStepPos)
 
 
     function yFromBottom(value) {
@@ -208,9 +223,8 @@ Item {
                 text: modelData
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeTiny
-                // a grid tick that coincides with a threshold is shown
-                // by the bold threshold label instead (no overlap)
-                visible: !graph.isThresholdValue(modelData)
+                // hidden when it would intersect a final threshold label
+                visible: !graph.gridLabelCollides(modelData)
             }
         }
 
@@ -222,22 +236,27 @@ Item {
         Label {
             anchors.right: parent.right
             anchors.rightMargin: Theme.paddingSmall
-            // centered on the threshold line; if the two lines are
-            // closer than one label height, the cheap label moves below
-            // its line so the two values never overlap
+            // centered on the threshold line; collisions are resolved
+            // AFTER clamping against the actual expensive label position
+            // (re-review fix: pre-clamp logic could still stack labels)
             y: {
                 var lineY = yAxis.height - graph.yFromBottom(graph.cheapThreshold)
-                var expLineY = yAxis.height - graph.yFromBottom(graph.expensiveThreshold)
-                var expVisible = graph.bars.length > 0
-                        && graph.expensiveThreshold >= graph.minV
-                        && graph.expensiveThreshold <= graph.maxV
-                var y = lineY - height / 2
-                if (expVisible && Math.abs(lineY - expLineY) < height)
-                    y = lineY + height / 2 + Theme.paddingSmall / 4
-                return Math.min(Math.max(y, 0), yAxis.height - height)
+                var h = Math.max(height, expensiveLabel.height)
+                var y = Math.min(Math.max(lineY - height / 2, 0), yAxis.height - height)
+                if (graph.expensiveThresholdVisible
+                        && Math.abs(y - expensiveLabel.y) < h) {
+                    var below = Math.min(Math.max(lineY + height / 2 + Theme.paddingSmall / 4, 0),
+                                         yAxis.height - height)
+                    if (Math.abs(below - expensiveLabel.y) >= h)
+                        y = below
+                    else if (expensiveLabel.y - height >= 0)
+                        y = expensiveLabel.y - height
+                    else
+                        y = below
+                }
+                return y
             }
-            visible: graph.bars.length > 0 && graph.cheapThreshold >= graph.minV
-                     && graph.cheapThreshold <= graph.maxV
+            visible: graph.cheapThresholdVisible
             text: Math.round(graph.cheapThreshold)
             color: graph.barColor(graph.cheapThreshold)
             font.pixelSize: Theme.fontSizeTiny
@@ -249,8 +268,7 @@ Item {
             anchors.rightMargin: Theme.paddingSmall
             y: Math.min(Math.max(yAxis.height - graph.yFromBottom(graph.expensiveThreshold) - height / 2, 0),
                         yAxis.height - height)
-            visible: graph.bars.length > 0 && graph.expensiveThreshold >= graph.minV
-                     && graph.expensiveThreshold <= graph.maxV
+            visible: graph.expensiveThresholdVisible
             text: Math.round(graph.expensiveThreshold)
             color: graph.barColor(graph.expensiveThreshold)
             font.pixelSize: Theme.fontSizeTiny
@@ -356,7 +374,7 @@ Item {
                     }
                     // Gray grid: horizontal every five cents
                     var gridCol = Theme.rgba(Theme.secondaryColor, 0.35)
-                    for (var v = graph.tickBottom; v <= graph.tickTop + 0.01; v += 5)
+                    for (var v = graph.tickBottom; v <= graph.tickTop + 0.01; v += graph.gridStep)
                         dashedH(gridCol, v, 3, 5)
                     // ...and vertical at every whole hour
                     for (var i = 0; i < graph.bars.length; ++i) {

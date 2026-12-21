@@ -122,11 +122,31 @@ def main():
            "qml(Totally.Evil.Module)")
     edit(spec, "\nRequires:       qml(Totally.Evil.Module)", "")
 
-    # 4. validator glob patterns (extglob subset) are honored
+    # 4. validator extglob semantics (re-review fix): libz.so.1(*) needs
+    #    literal parens; libc.so.6(!(GLIBC_PRIVATE)) is a negated group
     edit(spec, "Requires:   sailfishsilica-qt5 >= 0.10.9",
          "Requires:   sailfishsilica-qt5 >= 0.10.9\nRequires:       libz.so.1")
-    expect(proj, confdir, False, "glob pattern libz.so.1(*) matches libz.so.1")
+    expect(proj, confdir, True, "bare libz.so.1 fails: (*) requires literal parens",
+           "libz.so.1")
     edit(spec, "\nRequires:       libz.so.1", "")
+    edit(spec, "Requires:   sailfishsilica-qt5 >= 0.10.9",
+         "Requires:   sailfishsilica-qt5 >= 0.10.9\nRequires:       libz.so.1(GLIBC_2.31)")
+    expect(proj, confdir, False, "libz.so.1(GLIBC_2.31) matches libz.so.1(*)")
+    edit(spec, "\nRequires:       libz.so.1(GLIBC_2.31)", "")
+    edit(spec, "Requires:   sailfishsilica-qt5 >= 0.10.9",
+         "Requires:   sailfishsilica-qt5 >= 0.10.9\nRequires:       libz.so.1-unapproved")
+    expect(proj, confdir, True, "libz.so.1-unapproved is rejected (no literal parens)",
+           "libz.so.1-unapproved")
+    edit(spec, "\nRequires:       libz.so.1-unapproved", "")
+    edit(spec, "Requires:   sailfishsilica-qt5 >= 0.10.9",
+         "Requires:   sailfishsilica-qt5 >= 0.10.9\nRequires:       libc.so.6(GLIBC_2.34)")
+    expect(proj, confdir, False, "libc.so.6(GLIBC_2.34) passes the negated group")
+    edit(spec, "\nRequires:       libc.so.6(GLIBC_2.34)", "")
+    edit(spec, "Requires:   sailfishsilica-qt5 >= 0.10.9",
+         "Requires:   sailfishsilica-qt5 >= 0.10.9\nRequires:       libc.so.6(GLIBC_PRIVATE)")
+    expect(proj, confdir, True, "libc.so.6(GLIBC_PRIVATE) is rejected by !(GLIBC_PRIVATE)",
+           "GLIBC_PRIVATE")
+    edit(spec, "\nRequires:       libc.so.6(GLIBC_PRIVATE)", "")
 
     # 5. every DESTINATION of an install() is checked, not just the first
     edit(cmake, "install(TARGETS harbour-sahkonseuranta DESTINATION bin)",

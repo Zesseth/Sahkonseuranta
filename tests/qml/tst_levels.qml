@@ -108,4 +108,35 @@ TestCase {
         compare(notifications, 0, "disabled: zero notifications, but baseline still tracked")
         compare(last, 0, "last observed level still updated while disabled")
     }
+
+    // Re-review fix: tick/grid density must stay bounded for extreme
+    // configured thresholds (a 1,000,000 cent threshold used to create
+    // 100k label delegates and 200k canvas grid lines)
+    function test_boundedStep_normalRangesUnchanged() {
+        compare(Levels.boundedStep(20, 10, 12), 10, "0-20 range keeps the 10 cent tick step")
+        compare(Levels.boundedStep(5, 5, 6), 5, "small negative range keeps the 5 cent step")
+        compare(Levels.boundedStep(20, 5, 40), 5, "0-20 grid keeps the 5 cent line step")
+    }
+
+    function test_boundedStep_extremeRangesBounded() {
+        var s = Levels.boundedStep(1000000, 10, 12)
+        verify(s >= 10, "step never below base")
+        verify(1000000 / s <= 12, "positive tick count bounded: step " + s)
+        compare(s, 100000, "1e6 range uses clean 100000 step")
+        var g = Levels.boundedStep(1000000, 5, 40)
+        verify(1000000 / g <= 40, "grid line count bounded: step " + g)
+        compare(g, 50000, "1e6 grid uses clean 50000 step")
+        var n = Levels.boundedStep(1000000, 5, 6)
+        verify(1000000 / n <= 6, "negative tick count bounded: step " + n)
+    }
+
+    function test_buildYTicks() {
+        compare(Levels.buildYTicks(0, 20, 5, 10), [0, 10, 20], "normal positive range")
+        compare(Levels.buildYTicks(-5, 20, 5, 10), [-5, 0, 10, 20], "negative bottom included")
+        var big = Levels.buildYTicks(0, 1000000, 5, 100000)
+        verify(big.length <= 13, "extreme range tick count bounded: " + big.length)
+        compare(big[0], 0, "zero always present")
+        compare(big[big.length - 1], 1000000, "top tick reached")
+        compare(Levels.buildYTicks(0, 0, 5, 10), [0], "empty range still has zero")
+    }
 }

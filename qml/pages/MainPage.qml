@@ -26,9 +26,12 @@ Page {
     // The first fetch only establishes the baseline, later level changes
     // publish a system notification (a Harbour-allowed API).
     property int lastNotifiedLevel: -1
-    // Resolution the level baseline was taken at; a switch re-baselines
-    // silently because displayPrice changes by design (review fix)
-    property int levelBaselineResolution: appSettings.resolution
+    // Snapshot of the resolution the level baseline was taken at; -1 =
+    // no valid baseline yet. Deliberately NOT a binding to
+    // appSettings.resolution: a live binding would update before
+    // checkLevelChange() runs and defeat the resolution-switch guard
+    // (re-review fix).
+    property int levelBaselineResolution: -1
 
     function checkLevelChange() {
         if (!priceFetcher.hasData)
@@ -40,6 +43,12 @@ Page {
         if (priceFetcher.nowIndex < 0)
             return
         var level = levelOf(priceFetcher.displayPrice)
+        // The first valid observation only sets the baseline silently
+        if (levelBaselineResolution === -1) {
+            levelBaselineResolution = appSettings.resolution
+            lastNotifiedLevel = level
+            return
+        }
         // A resolution switch changes displayPrice by design (quarter price
         // vs hour average): re-baseline silently instead of publishing a
         // spurious "level changed" notification (review fix)
@@ -68,9 +77,18 @@ Page {
     // update the level baseline silently instead of publishing a
     // notification (user feedback — a settings change must not notify).
     function rebaselineLevel() {
-        if (!priceFetcher.hasData || priceFetcher.nowIndex < 0)
+        // A threshold edit during a data gap must INVALIDATE the old
+        // baseline (re-review fix): otherwise the next valid observation
+        // could report a "market change" that is really just the new
+        // thresholds. -1 makes the next valid observation a silent
+        // baseline again.
+        if (!priceFetcher.hasData || priceFetcher.nowIndex < 0) {
+            lastNotifiedLevel = -1
+            levelBaselineResolution = -1
             return
+        }
         lastNotifiedLevel = levelOf(priceFetcher.displayPrice)
+        levelBaselineResolution = appSettings.resolution
     }
 
     function fmtPrice(v) {
