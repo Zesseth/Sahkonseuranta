@@ -111,10 +111,6 @@ Item {
         return v.toFixed(2).replace(".", ",")
     }
 
-    function fmtThreshold(v) {
-        return Math.round(v) + " snt"
-    }
-
     // "Su 19:30" - weekday abbreviation + HH:mm
     function fmtDayTime(d) {
         function pad(n) { return n < 10 ? "0" + n : "" + n }
@@ -184,6 +180,49 @@ Item {
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeTiny
             }
+        }
+
+        // Threshold values on the Y axis itself (user proposal): there
+        // are no bars behind the axis column, so the level colors stay
+        // readable without any box or outline. Bold + level color
+        // distinguishes them from the gray grid ticks. Plain numbers,
+        // same format as the grid values (the unit is in the caption).
+        Label {
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.paddingSmall
+            // centered on the threshold line; if the two lines are
+            // closer than one label height, the cheap label moves below
+            // its line so the two values never overlap
+            y: {
+                var lineY = yAxis.height - graph.yFromBottom(graph.cheapThreshold)
+                var expLineY = yAxis.height - graph.yFromBottom(graph.expensiveThreshold)
+                var expVisible = graph.bars.length > 0
+                        && graph.expensiveThreshold >= graph.minV
+                        && graph.expensiveThreshold <= graph.maxV
+                var y = lineY - height / 2
+                if (expVisible && Math.abs(lineY - expLineY) < height)
+                    y = lineY + height / 2 + Theme.paddingSmall / 4
+                return Math.min(Math.max(y, 0), yAxis.height - height)
+            }
+            visible: graph.bars.length > 0 && graph.cheapThreshold >= graph.minV
+                     && graph.cheapThreshold <= graph.maxV
+            text: Math.round(graph.cheapThreshold)
+            color: graph.barColor(graph.cheapThreshold)
+            font.pixelSize: Theme.fontSizeTiny
+            font.bold: true
+        }
+
+        Label {
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.paddingSmall
+            y: Math.min(Math.max(yAxis.height - graph.yFromBottom(graph.expensiveThreshold) - height / 2, 0),
+                        yAxis.height - height)
+            visible: graph.bars.length > 0 && graph.expensiveThreshold >= graph.minV
+                     && graph.expensiveThreshold <= graph.maxV
+            text: Math.round(graph.expensiveThreshold)
+            color: graph.barColor(graph.expensiveThreshold)
+            font.pixelSize: Theme.fontSizeTiny
+            font.bold: true
         }
     }
 
@@ -418,91 +457,6 @@ Item {
 
         }
 
-        // Threshold value labels pinned to the right edge of the visible
-        // plot (they don't scroll with the bars), issue #52. Legend
-        // style, no background box (user UI feedback rejected the badge):
-        // a small level-color square as the color key plus the value in
-        // Theme.primaryColor, which is readable on any ambience.
-        Item {
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.paddingSmall
-            width: cheapKey.width + Theme.paddingSmall / 2 + cheapLabel.width
-            height: cheapLabel.height
-            // label sits on top of the line. Collision handling: when the
-            // two threshold lines are closer than one label height
-            // (e.g. cheap/expensive 1 cent apart), the cheap label moves
-            // below its own line so the two labels never overlap.
-            y: {
-                var lineY = parent.height - graph.yFromBottom(graph.cheapThreshold)
-                var expLineY = parent.height - graph.yFromBottom(graph.expensiveThreshold)
-                var expVisible = graph.bars.length > 0
-                        && graph.expensiveThreshold >= graph.minV
-                        && graph.expensiveThreshold <= graph.maxV
-                var y = lineY - height - Theme.paddingSmall / 2
-                if (expVisible && lineY - expLineY < height)
-                    y = lineY + Theme.paddingSmall / 2
-                return Math.min(Math.max(y, 0), parent.height - height)
-            }
-            visible: graph.bars.length > 0 && graph.cheapThreshold >= graph.minV
-                     && graph.cheapThreshold <= graph.maxV
-            Rectangle {
-                id: cheapKey
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                width: 8
-                height: 8
-                radius: 2
-                color: graph.barColor(graph.cheapThreshold)
-                // same white/theme casing as the threshold lines, so the
-                // color key stays visible even over same-colored bars
-                border.width: 1.5
-                border.color: Theme.secondaryColor
-            }
-            Label {
-                id: cheapLabel
-                anchors.left: cheapKey.right
-                anchors.leftMargin: Theme.paddingSmall / 2
-                anchors.verticalCenter: parent.verticalCenter
-                text: graph.fmtThreshold(graph.cheapThreshold)
-                color: Theme.secondaryColor
-                // same tiny size as the grid/axis labels (user feedback)
-                font.pixelSize: Theme.fontSizeTiny
-                font.bold: true
-            }
-        }
-
-        Item {
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.paddingSmall
-            width: expensiveKey.width + Theme.paddingSmall / 2 + expensiveLabel.width
-            height: expensiveLabel.height
-            // label sits on top of the line (bottom edge on the line)
-            y: Math.min(Math.max(parent.height - graph.yFromBottom(graph.expensiveThreshold) - height - Theme.paddingSmall / 2, 0),
-                        parent.height - height)
-            visible: graph.bars.length > 0 && graph.expensiveThreshold >= graph.minV
-                     && graph.expensiveThreshold <= graph.maxV
-            Rectangle {
-                id: expensiveKey
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                width: 8
-                height: 8
-                radius: 2
-                color: graph.barColor(graph.expensiveThreshold)
-                border.width: 1.5
-                border.color: Theme.secondaryColor
-            }
-            Label {
-                id: expensiveLabel
-                anchors.left: expensiveKey.right
-                anchors.leftMargin: Theme.paddingSmall / 2
-                anchors.verticalCenter: parent.verticalCenter
-                text: graph.fmtThreshold(graph.expensiveThreshold)
-                color: Theme.secondaryColor
-                font.pixelSize: Theme.fontSizeTiny
-                font.bold: true
-            }
-        }
     }
 
     // X axis: hour labels positioned absolutely over their bars,
