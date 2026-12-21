@@ -155,8 +155,9 @@ sfdk emulator --armv7hl   # or the x86 VM
          with thresholds 1 cent apart the two axis values do not overlap
          (the lower one moves below its line); a threshold above the data
          max still gets its line and axis value (thresholds are included
-         in the value range), the top of the scale has half a grid step
-         of headroom so a value on the top tick is not clamped against
+         in the value range), the top of the scale has exactly the
+         headroom the axis label needs in pixels (dynamic, not a fixed
+         grid step) so a value on the top tick is not clamped against
          the edge, and a grid tick that coincides with a threshold is
          hidden so the two numbers never overlap
    - [ ] Press/hold a chart bar (issue #53): a two-line label (price

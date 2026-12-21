@@ -69,12 +69,21 @@ Item {
         var bottom = dataMin >= 0.0 ? 0.0 : Math.floor(dataMin / 5.0) * 5.0
         return Math.min(bottom, Math.floor(Math.min(cheapThreshold, expensiveThreshold) / 5.0) * 5.0)
     }
-    // Half a grid step of headroom above the top tick (and below a
-    // negative bottom tick) so a value sitting exactly on the top tick
-    // — e.g. threshold 20 with max label 20 — has room for its text
-    // instead of being clamped against the plot edge (user feedback).
-    readonly property double minV: tickBottom - (tickBottom < 0.0 ? 5.0 : 0.0)
-    readonly property double maxV: Math.max(tickTop, tickBottom + 10.0) + 5.0
+    // Headroom above the top tick (and below a negative bottom tick) is
+    // exactly what the axis value label needs in pixels, converted to
+    // value units — no more, no less (user feedback: a fixed half grid
+    // step was far too much). Solved from h/(R+h)*H >= n so the top
+    // line sits n px below the plot edge and its centered label fits.
+    readonly property double baseTop: Math.max(tickTop, tickBottom + 10.0)
+    readonly property double baseBottom: tickBottom
+    readonly property double headroom: {
+        var R = baseTop - baseBottom
+        var n = Theme.fontSizeTiny * 0.9   // half label height + margin, px
+        var H = plotArea.height
+        return (H > n && R > 0) ? n * R / (H - n) : 0.0
+    }
+    readonly property double minV: baseBottom - (baseBottom < 0.0 ? headroom : 0.0)
+    readonly property double maxV: baseTop + headroom
 
     // True when a grid tick coincides with a configured threshold: the
     // grid label is then hidden so the bold threshold value replaces it
