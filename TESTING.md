@@ -223,30 +223,6 @@ SAHKONSEURANTA_TEST_BOTTOM_INSET=96 sailfish-qml harbour-sahkonseuranta
 - [ ] Try a larger inset (e.g. `192`) to confirm the chart simply gets
       shorter and nothing overlaps or breaks
 
-### Testing notifications with the dev hook (SAHKONSEURANTA_TEST_NOTIFY)
-
-Real level-change notifications only fire on quarter-hour boundaries when
-the price level actually changes, which makes them slow to test. For that,
-the app has a developer-only env hook, read in C++ (`qgetenv` in
-`src/main.cpp`) and passed to QML as the `testNotifyHook` context property:
-
-```bash
-# inside the emulator shell:
-SAHKONSEURANTA_TEST_NOTIFY=1 invoker --single-instance --type=jolla-application /usr/bin/harbour-sahkonseuranta
-```
-
-- [ ] With the env var set: exactly ONE notification with the summary
-      "TEST: ilmoituskanava toimii" appears after the first successful
-      fetch, regardless of the notificationsEnabled setting, and the
-      journal shows the `SAHKONSEURANTA_TEST_NOTIFY dev hook active`
-      warning from main.cpp
-- [ ] Without the env var (normal launch from the launcher): no test
-      notification is ever published and the journal stays clean
-- [ ] The hook is inert in production: the variable is only ever set
-      explicitly in a developer launch command — a normal launch from the
-      app grid or a Store install never has it set, so the code path
-      cannot activate for Store users
-
 ### Emulator UI checks specific to the strict Silica rework (PR #28)
 
 The custom card rectangles were replaced with native Silica sections

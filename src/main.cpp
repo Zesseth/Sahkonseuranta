@@ -48,17 +48,6 @@ int main(int argc, char *argv[])
     view->rootContext()->setContextProperty(QStringLiteral("appSettings"), &settings);
     view->rootContext()->setContextProperty(QStringLiteral("appVersion"), QStringLiteral(APP_VERSION));
 
-    // Dev-only test hook: launching with SAHKONSEURANTA_TEST_NOTIFY=1 in the
-    // environment publishes one clearly marked test notification after the
-    // first fetch (see TESTING.md). The variable is only ever set explicitly
-    // in a developer launch command — a normal launch from the app grid or
-    // a Store install never has it set, so the hook cannot activate in
-    // production use.
-    const bool testNotifyHook = qgetenv("SAHKONSEURANTA_TEST_NOTIFY") == "1";
-    if (testNotifyHook)
-        qWarning() << "SAHKONSEURANTA_TEST_NOTIFY dev hook active: one test notification will be published";
-    view->rootContext()->setContextProperty(QStringLiteral("testNotifyHook"), testNotifyHook);
-
     view->setSource(SailfishApp::pathTo("qml/harbour-sahkonseuranta.qml"));
     view->show();
 

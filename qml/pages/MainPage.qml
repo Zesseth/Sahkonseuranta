@@ -42,7 +42,6 @@ Page {
         // level, so they are not filtered here.
         if (priceFetcher.nowIndex < 0)
             return
-        page.maybePublishTestNotification()
         var level = levelOf(priceFetcher.displayPrice)
         // The first valid observation only sets the baseline silently
         if (levelBaselineResolution === -1) {
@@ -90,26 +89,6 @@ Page {
         }
         lastNotifiedLevel = levelOf(priceFetcher.displayPrice)
         levelBaselineResolution = appSettings.resolution
-    }
-
-    // Dev-only hook (launch with SAHKONSEURANTA_TEST_NOTIFY=1 in the
-    // environment, see TESTING.md): publish ONE clearly marked test
-    // notification after the first valid data so the notification pipeline
-    // can be tested without waiting for a real level change. testNotifyHook
-    // is read in C++ (qgetenv) and is only true when the variable was
-    // explicitly set in the launch environment — a normal launch from the
-    // app grid or a Store install never has it set, so this path cannot
-    // activate in production use. Independent of the notificationsEnabled
-    // setting on purpose: the hook exists to test the notification channel
-    // itself.
-    property bool testNotificationDone: false
-    function maybePublishTestNotification() {
-        if (testNotificationDone || !testNotifyHook)
-            return
-        testNotificationDone = true
-        levelNotification.summary = qsTr("TEST: ilmoituskanava toimii")
-        levelNotification.body = qsTr("Tämä on kehitystestin ilmoitus (SAHKONSEURANTA_TEST_NOTIFY=1). Normaalikäytössä tätä ei näy.")
-        levelNotification.publish()
     }
 
     function fmtPrice(v) {
