@@ -418,17 +418,21 @@ Item {
 
         }
 
-        // Threshold value labels pinned to the right edge of the visible
-        // plot (they don't scroll with the bars), issue #52
-        Label {
+        // Threshold value badges pinned to the right edge of the visible
+        // plot (they don't scroll with the bars), issue #52. Solid
+        // level-color badge with black bold text: the contrast is
+        // ambience-independent (black on green ~10:1, on red ~6:1),
+        // unlike outlined level-colored text, which stayed unreadable
+        // at small font sizes (user UI feedback).
+        Item {
             anchors.right: parent.right
             anchors.rightMargin: Theme.paddingSmall
-            // label sits on top of the line (bottom edge on the line) so it
-            // doesn't blend into the threshold line itself. Collision
-            // handling (review fix): when the two threshold lines are
-            // closer than one label height (e.g. cheap/expensive 1 cent
-            // apart), the cheap label moves below its own line so the two
-            // value labels never overlap.
+            width: cheapLabel.width + 2 * Theme.paddingSmall
+            height: cheapLabel.height + Theme.paddingSmall
+            // badge sits on top of the line. Collision handling: when the
+            // two threshold lines are closer than one badge height
+            // (e.g. cheap/expensive 1 cent apart), the cheap badge moves
+            // below its own line so the two badges never overlap.
             y: {
                 var lineY = parent.height - graph.yFromBottom(graph.cheapThreshold)
                 var expLineY = parent.height - graph.yFromBottom(graph.expensiveThreshold)
@@ -442,31 +446,44 @@ Item {
             }
             visible: graph.bars.length > 0 && graph.cheapThreshold >= graph.minV
                      && graph.cheapThreshold <= graph.maxV
-            text: graph.fmtThreshold(graph.cheapThreshold)
-            color: graph.barColor(graph.cheapThreshold)
-            // outline in the ambience-adaptive theme color keeps the
-            // level-colored text readable over bars and any background
-            style: Text.Outline
-            styleColor: Theme.primaryColor
-            font.pixelSize: Theme.fontSizeSmall
-            font.bold: true
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.paddingSmall / 2
+                color: graph.barColor(graph.cheapThreshold)
+            }
+            Label {
+                id: cheapLabel
+                anchors.centerIn: parent
+                text: graph.fmtThreshold(graph.cheapThreshold)
+                color: "#000000"
+                font.pixelSize: Theme.fontSizeSmall
+                font.bold: true
+            }
         }
 
-        Label {
+        Item {
             anchors.right: parent.right
             anchors.rightMargin: Theme.paddingSmall
-            // label sits on top of the line (bottom edge on the line) so it
-            // doesn't blend into the threshold line itself
+            width: expensiveLabel.width + 2 * Theme.paddingSmall
+            height: expensiveLabel.height + Theme.paddingSmall
+            // badge sits on top of the line (bottom edge on the line)
             y: Math.min(Math.max(parent.height - graph.yFromBottom(graph.expensiveThreshold) - height - Theme.paddingSmall / 2, 0),
                         parent.height - height)
             visible: graph.bars.length > 0 && graph.expensiveThreshold >= graph.minV
                      && graph.expensiveThreshold <= graph.maxV
-            text: graph.fmtThreshold(graph.expensiveThreshold)
-            color: graph.barColor(graph.expensiveThreshold)
-            style: Text.Outline
-            styleColor: Theme.primaryColor
-            font.pixelSize: Theme.fontSizeSmall
-            font.bold: true
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.paddingSmall / 2
+                color: graph.barColor(graph.expensiveThreshold)
+            }
+            Label {
+                id: expensiveLabel
+                anchors.centerIn: parent
+                text: graph.fmtThreshold(graph.expensiveThreshold)
+                color: "#000000"
+                font.pixelSize: Theme.fontSizeSmall
+                font.bold: true
+            }
         }
     }
 
