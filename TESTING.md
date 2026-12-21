@@ -145,8 +145,10 @@ sfdk emulator --armv7hl   # or the x86 VM
          the pressed-bar readout stay correct at any position; the initial
          view still starts at the "now" bar
    - [ ] Price chart threshold lines (issue #52): solid colored lines
-         (green/red) with value labels at the right edge, clearly
-         distinguishable from the 5-cent gray grid, also when scrolled;
+         (green/red) with a Theme.primaryColor casing underlay (model A)
+         so they stay visible over same-colored bars and on any ambience,
+         with value labels at the right edge, clearly distinguishable
+         from the 5-cent gray grid, also when scrolled;
          with thresholds 1 cent apart the two value labels do not overlap
          (the lower one moves below its line)
    - [ ] Press/hold a chart bar (issue #53): a two-line label (price

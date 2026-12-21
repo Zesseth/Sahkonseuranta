@@ -307,19 +307,28 @@ Item {
                             ctx.stroke()
                         }
                     }
-                    // Threshold lines on top: solid and thick so they
-                    // clearly stand out from the dashed grid (issue #52)
+                    // Threshold lines on top (issue #52), model A casing:
+                    // a wider Theme.primaryColor underlay guarantees
+                    // contrast against same-colored bars and any ambience
+                    // (it flips light/dark automatically), while the level
+                    // color line on top keeps the green/red meaning.
                     function solidH(color, value) {
                         if (value < graph.minV || value > graph.maxV)
                             return
                         var y = height - graph.yFromBottom(value)
+                        ctx.strokeStyle = Theme.primaryColor
+                        ctx.lineWidth = 7
+                        ctx.beginPath()
+                        ctx.moveTo(0, y)
+                        ctx.lineTo(width, y)
+                        ctx.stroke()
                         ctx.strokeStyle = color
+                        ctx.lineWidth = 3
                         ctx.beginPath()
                         ctx.moveTo(0, y)
                         ctx.lineTo(width, y)
                         ctx.stroke()
                     }
-                    ctx.lineWidth = 3
                     solidH(graph.barColor(graph.cheapThreshold), graph.cheapThreshold)
                     solidH(graph.barColor(graph.expensiveThreshold), graph.expensiveThreshold)
                     ctx.lineWidth = 1
