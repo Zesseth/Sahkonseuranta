@@ -35,7 +35,10 @@ English. The app collects no user data - see
 - **System notification when the price level changes** (Halpa /
   Keskitaso / Kallis) via `Nemo.Notifications`, a Harbour-allowed API
   that ships in the Jolla Store package. Off by default; enable in
-  Settings ("Ilmoita notifikaatiolla") - issue #51
+  Settings ("Ilmoita notifikaatiolla") - issue #51. **Foreground-only**:
+  the first fetch after each start sets a silent baseline, and alerts
+  fire while the app is open and active (see [HARBOUR.md](HARBOUR.md)
+  for why background alerts are out of scope for a Store app)
 - Automatic refresh aligned to the quarter-hour price boundaries,
   immediate fetch when the app activates; paused in the background
 - Prices fetched from the open
@@ -68,6 +71,7 @@ src/pricefetcher.{h,cpp}        — API fetch, JSON parsing, aggregation
 src/settings.{h,cpp}            — user settings (QSettings persistence)
 icons/                          — launcher icons (86, 108, 128, 256)
 rpm/harbour-sahkonseuranta.yaml — RPM packaging
+HARBOUR.md                      — Store rules and their feature impact
 ```
 
 ## Building (SailfishOS SDK)
