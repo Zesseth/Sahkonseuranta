@@ -26,6 +26,13 @@ the Silica UI, so they can be compiled and tested in any Qt5 environment
    behavior, and single catch-up dispatch on delayed timer delivery. The
    test forces the `QTimer` backend and also exercises the normal Linux
    path, which may fall back to `QTimer` if `timerfd` is unavailable.
+   When Linux uses `timerfd`, the test asserts its `CLOCK_BOOTTIME` clock
+   ID from `/proc/self/fdinfo`; it reports a skip if the backend or the
+   clock ID is unavailable. A simulated request clock verifies that
+   activation and delayed background dispatch each replace a 20-second-old
+   request but keep a fresh one. Superseded callbacks cannot interfere
+   with the replacement, and an expired boundary still dispatches if
+   the request timeout is delivered first.
 5. Verifies raw half-open coverage and gaps at hourly chart resolution
    without the network. A live fetch also checks that `lastRefresh` is
    set with inactive refresh off.
@@ -77,8 +84,8 @@ errors are what matter here.
 
 ### Acceptance criteria
 
-- PriceFetcher: 0 failures (39 offline checks on Linux; live checks vary
-  depending on the API response)
+- PriceFetcher: 0 failures. Check counts vary with backend, clock ID
+  availability, and the live API response.
 - Settings: `37 checks, 0 failures`, including the on-disk settings flush
   check and the background interval setting
 - QML levels test: all functions pass
@@ -283,8 +290,13 @@ Additionally on hardware:
 4. Repeat with the setting off: there should be no catch-up while the app
    stays inactive, and a fetch should start when the app is activated.
 
-This hardware check is not covered by the emulator or the delayed-timer
-fixtures.
+If possible, repeat with a deliberately stalled request in flight before
+suspension. Check that the first background dispatch or app activation
+replaces it without waiting for its old Qt timeout, and that activating
+while a new catch-up is still in flight does not start a duplicate.
+
+Physical suspend remains unverified; the delayed-timer fixtures simulate
+request age and dispatch order without putting the device to sleep.
 
 ## 5. Before a Jolla Store release
 

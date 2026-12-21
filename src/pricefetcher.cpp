@@ -16,6 +16,7 @@
 #include <cerrno>
 #include <cstdint>
 #include <sys/timerfd.h>
+#include <time.h>
 #include <unistd.h>
 #endif
 
@@ -24,6 +25,18 @@ const char *kLatestPricesUrl = "https://api.porssisahko.net/v2/latest-prices.jso
 // Abort a request that has not finished within this time so a hung
 // connection cannot leave the app stuck in the loading state
 const int kRequestTimeoutMs = 20 * 1000;
+
+qint64 requestBootTimeMs()
+{
+#ifdef Q_OS_LINUX
+    timespec now = {};
+    if (clock_gettime(CLOCK_BOOTTIME, &now) == 0)
+        return qint64(now.tv_sec) * 1000 + now.tv_nsec / 1000000;
+#endif
+    // No reliable suspend-inclusive age: retain the ordinary Qt timeout.
+    return -1;
+}
+
 // A fetch that fails in the background is retried once after this long
 const int kBackgroundRetryMs = 60 * 1000;
 // The spot price changes at each quarter-hour boundary; fetch a few
@@ -78,6 +91,7 @@ PriceFetcher::PriceFetcher(QObject *parent)
 PriceFetcher::PriceFetcher(QObject *parent, bool useSuspendAwareTimer)
     : QObject(parent)
     , m_nam(new QNetworkAccessManager(this))
+    , m_requestClockMs(requestBootTimeMs)
     , m_useSuspendAwareTimer(useSuspendAwareTimer)
 {
     m_refreshTimer = new QTimer(this);
@@ -111,8 +125,8 @@ void PriceFetcher::setApplicationActive(bool active)
     // Fetch as soon as the app activates, then realign the auto-refresh
     // to the quarter-hour boundaries from there
     stopBackgroundTimer();
-    if (m_reply)
-        scheduleNextRefresh(); // An in-flight catch-up already counts as the activation fetch.
+    if (hasFreshReply())
+        scheduleNextRefresh(); // A recent in-flight fetch already counts as the activation fetch.
     else
         refresh();
 }
@@ -188,19 +202,31 @@ void PriceFetcher::onBackgroundTimeout()
 {
     if (m_applicationActive || m_backgroundMinutes == 0)
         return;
-    if (m_reply) {
+    if (hasFreshReply()) {
         applyBackgroundSchedule();
         return;
     }
     startRefresh(m_scheduledBackgroundRefresh);
 }
 
+bool PriceFetcher::backgroundTimerDue() const
+{
+#ifdef Q_OS_LINUX
+    if (m_backgroundTimerFd >= 0) {
+        itimerspec timer = {};
+        return timerfd_gettime(m_backgroundTimerFd, &timer) == 0
+                && timer.it_value.tv_sec == 0 && timer.it_value.tv_nsec == 0;
+    }
+#endif
+    return m_refreshTimer->remainingTime() == 0;
+}
+
 void PriceFetcher::scheduleBackgroundRetry(BackgroundRefresh failedKind)
 {
-    // Each ordinary request gets one retry. A retry already has the
-    // next ordinary boundary armed by startRefresh().
+    // Each ordinary request gets one retry, unless the next fetch is already
+    // due. Don't discard an overdue catch-up if completion runs first on resume.
     if (!m_applicationActive && m_backgroundMinutes > 0
-        && failedKind == BackgroundRefresh::Ordinary)
+        && failedKind == BackgroundRefresh::Ordinary && !backgroundTimerDue())
         applyBackgroundSchedule(BackgroundRefresh::Retry);
 }
 
@@ -303,39 +329,57 @@ void PriceFetcher::startRefresh(BackgroundRefresh kind)
 
     // A refresh supersedes an in-flight request instead of being
     // silently ignored, so a manual "Päivitä" always starts a fetch
+    const quint64 requestId = ++m_requestId;
     if (m_reply) {
-        disconnect(m_reply, nullptr, this, nullptr);
-        m_reply->abort();
-        m_reply->deleteLater();
+        QNetworkReply *superseded = m_reply;
         m_reply = nullptr;
-        setLoading(false);
+        disconnect(superseded, nullptr, this, nullptr);
+        superseded->abort();
+        superseded->deleteLater();
     }
 
     m_requestKind = kind;
-    setLoading(true);
-
+    m_requestStartedMs = m_requestClockMs();
     QNetworkRequest req(QUrl(QString::fromLatin1(kLatestPricesUrl)));
     req.setHeader(QNetworkRequest::UserAgentHeader,
                  QStringLiteral("harbour-sahkonseuranta/1.0"));
     m_reply = m_nam->get(req);
-    connect(m_reply, &QNetworkReply::finished, this, &PriceFetcher::onFinished);
-
-    // Time the request out on a stalled connection; abort() triggers
-    // the connected finished() handler, which runs the normal error path
-    QNetworkReply *reply = m_reply;
-    QTimer::singleShot(kRequestTimeoutMs, this, [this, reply]() {
-        if (m_reply == reply)
-            reply->abort();
+    connect(m_reply, &QNetworkReply::finished, this, [this, requestId]() {
+        onFinished(requestId);
     });
+
+    // The generation also guards callbacks whose original reply was deleted.
+    QTimer::singleShot(kRequestTimeoutMs, this, [this, requestId]() {
+        onRequestTimeout(requestId);
+    });
+    setLoading(true);
+    if (requestId == m_requestId && m_reply && m_reply->isFinished())
+        onFinished(requestId);
 }
 
-void PriceFetcher::onFinished()
+bool PriceFetcher::hasFreshReply() const
 {
     if (!m_reply)
+        return false;
+    const qint64 now = m_requestClockMs();
+    return m_requestStartedMs < 0 || now < m_requestStartedMs
+            || now - m_requestStartedMs < kRequestTimeoutMs;
+}
+
+void PriceFetcher::onRequestTimeout(quint64 requestId)
+{
+    if (requestId == m_requestId && m_reply)
+        m_reply->abort(); // finished() runs the normal failure path.
+}
+
+void PriceFetcher::onFinished(quint64 requestId)
+{
+    if (requestId != m_requestId || !m_reply)
         return;
 
     QNetworkReply *reply = m_reply;
     m_reply = nullptr;
+    m_requestStartedMs = -1;
     reply->deleteLater();
     const BackgroundRefresh finishedKind = m_requestKind;
 

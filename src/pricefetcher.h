@@ -109,16 +109,17 @@ signals:
     void lastRefreshChanged();
     void resolutionChanged();
 
-private slots:
-    void onFinished();
-
 private:
     friend struct PriceFetcherTest;
     PriceFetcher(QObject *parent, bool useSuspendAwareTimer);
     enum class BackgroundRefresh { Ordinary, Retry };
     static int backgroundBoundaryDelayMs(const QTime &time, int minutes);
     void startRefresh(BackgroundRefresh kind);
+    bool hasFreshReply() const;
+    void onRequestTimeout(quint64 requestId);
+    void onFinished(quint64 requestId);
     void onBackgroundTimeout();
+    bool backgroundTimerDue() const;
     void updatePrices(const QJsonArray &prices, const QDateTime &now);
     QVariantMap currentRawPrice(const QDateTime &now) const;
     void buildBars(const QDateTime &now, const QVariantMap &currentRawPrice);
@@ -134,6 +135,9 @@ private:
 
     QNetworkAccessManager *m_nam;
     QNetworkReply *m_reply = nullptr;
+    quint64 m_requestId = 0;
+    qint64 (*m_requestClockMs)();
+    qint64 m_requestStartedMs = -1;
     QTimer *m_refreshTimer = nullptr;
     int m_backgroundTimerFd = -1;
     QSocketNotifier *m_backgroundNotifier = nullptr;

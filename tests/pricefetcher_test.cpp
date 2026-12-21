@@ -2,6 +2,9 @@
 #include "pricefetcher.h"
 #include <QCoreApplication>
 #include <QEventLoop>
+#include <QBuffer>
+#include <QFile>
+#include <QPointer>
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
@@ -10,6 +13,7 @@
 #include <cstdlib>
 #ifdef Q_OS_LINUX
 #include <sys/timerfd.h>
+#include <time.h>
 #endif
 
 namespace {
@@ -27,30 +31,56 @@ void check(bool ok, const char *what)
     }
 }
 
-class FailingReply : public QNetworkReply
+qint64 g_requestTimeMs = 0;
+qint64 simulatedRequestClockMs() { return g_requestTimeMs; }
+
+class TestReply : public QNetworkReply
 {
 public:
-    explicit FailingReply(QObject *parent) : QNetworkReply(parent) {}
+    explicit TestReply(QObject *parent) : QNetworkReply(parent) { open(ReadOnly); }
+    int aborts = 0;
+
     void abort() override
     {
-        setError(QNetworkReply::ConnectionRefusedError, QStringLiteral("test failure"));
+        ++aborts;
+        setError(QNetworkReply::OperationCanceledError, QStringLiteral("test abort"));
         setFinished(true);
         emit finished();
     }
-    qint64 readData(char *, qint64) override { return -1; }
+
+    void succeed()
+    {
+        m_body.setData("{\"prices\":[]}");
+        m_body.open(ReadOnly);
+        setFinished(true);
+        emit finished();
+    }
+
+    qint64 bytesAvailable() const override
+    {
+        return m_body.bytesAvailable() + QNetworkReply::bytesAvailable();
+    }
+    qint64 readData(char *data, qint64 size) override { return m_body.read(data, size); }
+
+private:
+    QBuffer m_body;
 };
 
-class FailingNetwork : public QNetworkAccessManager
+class TestNetwork : public QNetworkAccessManager
 {
 public:
-    explicit FailingNetwork(QObject *parent) : QNetworkAccessManager(parent) {}
+    explicit TestNetwork(QObject *parent) : QNetworkAccessManager(parent) {}
     int requests = 0;
+    bool finishImmediately = false;
 
 protected:
     QNetworkReply *createRequest(Operation, const QNetworkRequest &, QIODevice *) override
     {
         ++requests;
-        return new FailingReply(this);
+        auto *reply = new TestReply(this);
+        if (finishImmediately)
+            reply->succeed();
+        return reply;
     }
 };
 
@@ -108,7 +138,7 @@ struct PriceFetcherTest
         return f.m_refreshTimer->remainingTime();
     }
 
-    static bool expireAndWaitForRequest(PriceFetcher &f)
+    static bool expireBackgroundTimer(PriceFetcher &f)
     {
 #ifdef Q_OS_LINUX
         if (f.m_backgroundTimerFd >= 0) {
@@ -123,6 +153,13 @@ struct PriceFetcherTest
         {
             f.m_refreshTimer->start(0);
         }
+        return true;
+    }
+
+    static bool expireAndWaitForRequest(PriceFetcher &f)
+    {
+        if (!expireBackgroundTimer(f))
+            return false;
         QEventLoop loop;
         QObject::connect(&f, &PriceFetcher::loadingChanged, &loop, &QEventLoop::quit);
         QTimer::singleShot(1000, &loop, &QEventLoop::quit);
@@ -130,12 +167,46 @@ struct PriceFetcherTest
         return f.loading();
     }
 
+    static TestNetwork *installTestNetwork(PriceFetcher &f)
+    {
+        delete f.m_nam;
+        auto *network = new TestNetwork(&f);
+        f.m_nam = network;
+        f.m_requestClockMs = simulatedRequestClockMs;
+        g_requestTimeMs = 0;
+        return network;
+    }
+
+#ifdef Q_OS_LINUX
+    static void checkTimerFdClock(int fd)
+    {
+        if (fd < 0) {
+            puts("SKIP: timerfd clock id (timerfd backend unavailable)");
+            return;
+        }
+        QFile info(QStringLiteral("/proc/self/fdinfo/%1").arg(fd));
+        if (!info.open(QIODevice::ReadOnly)) {
+            printf("SKIP: timerfd clock id (%s)\n", qPrintable(info.errorString()));
+            return;
+        }
+        QByteArray line;
+        while (!(line = info.readLine()).isEmpty()) {
+            if (line.startsWith("clockid:")) {
+                bool valid = false;
+                const int clockId = line.mid(sizeof("clockid:") - 1).trimmed().toInt(&valid);
+                printf("timerfd clockid: %s\n", line.mid(sizeof("clockid:") - 1).trimmed().constData());
+                check(valid && clockId == CLOCK_BOOTTIME, "timerfd uses CLOCK_BOOTTIME");
+                return;
+            }
+        }
+        puts("SKIP: timerfd clock id (fdinfo provides no clockid field)");
+    }
+#endif
+
     static void scheduling(bool useSuspendAwareTimer)
     {
         PriceFetcher f(nullptr, useSuspendAwareTimer);
-        delete f.m_nam;
-        auto *network = new FailingNetwork(&f);
-        f.m_nam = network;
+        auto *network = installTestNetwork(f);
         auto ordinaryArmed = [&](int minutes) {
             const int remaining = remainingMs(f);
             const int delay = PriceFetcher::backgroundBoundaryDelayMs(QTime::currentTime(), minutes);
@@ -157,6 +228,10 @@ struct PriceFetcherTest
         check(f.m_backgroundTimerFd < 0, "changing the setting while active leaves foreground scheduling alone");
         f.setApplicationActive(false);
         printf("background timer backend: %s\n", f.m_backgroundTimerFd >= 0 ? "timerfd" : "QTimer");
+#ifdef Q_OS_LINUX
+        if (useSuspendAwareTimer)
+            checkTimerFdClock(f.m_backgroundTimerFd);
+#endif
         check(useSuspendAwareTimer ? remainingMs(f) > 0 : f.m_refreshTimer->isActive(),
               useSuspendAwareTimer ? "normal timer path is armed" : "forced fallback uses QTimer");
         check(ordinaryArmed(30), "inactive timer targets the next aligned 30 min boundary");
@@ -201,6 +276,110 @@ struct PriceFetcherTest
         check(f.m_refreshTimer->interval() <= 15 * 60 * 1000 + 5000,
               "failure after activation keeps the foreground cadence");
     }
+
+    static void requestAge(bool useSuspendAwareTimer)
+    {
+        using Kind = PriceFetcher::BackgroundRefresh;
+        PriceFetcher f(nullptr, useSuspendAwareTimer);
+        auto *network = installTestNetwork(f);
+        f.setBackgroundMinutes(30);
+        f.setApplicationActive(false);
+        f.onBackgroundTimeout();
+        const quint64 firstId = f.m_requestId;
+        QPointer<TestReply> first = static_cast<TestReply *>(f.m_reply);
+
+        g_requestTimeMs = 19999;
+        // Use the retry marker to distinguish real dispatch from a timer
+        // that is still pending: skipping for a fresh reply realigns it.
+        f.applyBackgroundSchedule(Kind::Retry);
+        if (!expireBackgroundTimer(f)) {
+            check(false, "can expire the timer while a fresh reply is in flight");
+            return;
+        }
+        QCoreApplication::processEvents();
+        check(network->requests == 1 && f.m_reply == first && first && first->aborts == 0
+              && f.m_scheduledBackgroundRefresh == Kind::Ordinary && remainingMs(f) > 0,
+              "background timeout keeps a fresh reply and rearms the ordinary boundary");
+
+        g_requestTimeMs = 20000;
+        if (!expireBackgroundTimer(f)) {
+            check(false, "can expire the timer while an overdue reply is in flight");
+            return;
+        }
+        QCoreApplication::processEvents();
+        check(network->requests == 2 && f.m_reply && f.m_reply != first && first && first->aborts == 1
+              && f.loading() && f.errorString().isEmpty()
+              && f.m_scheduledBackgroundRefresh == Kind::Ordinary && remainingMs(f) > 0,
+              "background timeout replaces overdue reply once without retrying its abort");
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        const auto *catchUp = f.m_reply;
+        f.onRequestTimeout(firstId);
+        f.onFinished(firstId);
+        check(!first && network->requests == 2 && f.m_reply == catchUp && f.loading(),
+              "deleted reply's timeout and completion cannot affect the replacement");
+        f.setApplicationActive(true);
+        check(network->requests == 2 && f.m_reply == catchUp && f.m_backgroundTimerFd < 0
+              && f.m_refreshTimer->isActive(),
+              "activation after background dispatch keeps the fresh catch-up");
+
+        f.setApplicationActive(false);
+        g_requestTimeMs = 40000;
+        auto *stale = static_cast<TestReply *>(f.m_reply);
+        f.setApplicationActive(true);
+        f.onBackgroundTimeout();
+        check(network->requests == 3 && f.m_reply && f.m_reply != stale && stale && stale->aborts == 1
+              && f.errorString().isEmpty() && f.m_backgroundTimerFd < 0 && f.m_refreshTimer->isActive(),
+              "activation replaces an overdue reply once and ignores delayed background dispatch");
+        f.onRequestTimeout(f.m_requestId);
+        check(network->requests == 3 && !f.m_reply && !f.loading() && !f.errorString().isEmpty()
+              && f.m_refreshTimer->isActive(),
+              "replacement's own timeout takes the normal foreground failure path");
+
+        network->finishImmediately = true;
+        f.setApplicationActive(false);
+        f.onBackgroundTimeout();
+        f.onRequestTimeout(f.m_requestId);
+        check(network->requests == 4 && !f.m_reply && !f.loading() && f.errorString().isEmpty()
+              && f.m_scheduledBackgroundRefresh == Kind::Ordinary && remainingMs(f) > 0,
+              "immediate success clears the reply and leaves the ordinary boundary armed");
+    }
+
+    static void unavailableRequestClock()
+    {
+        PriceFetcher f(nullptr, false);
+        auto *network = installTestNetwork(f);
+        g_requestTimeMs = -1;
+        f.setApplicationActive(false);
+        f.refresh();
+        g_requestTimeMs = 20000;
+        f.setApplicationActive(true);
+        check(network->requests == 1 && f.loading(),
+              "unavailable start clock does not compare ages across clocks");
+        f.onRequestTimeout(f.m_requestId);
+        check(network->requests == 1 && !f.m_reply && !f.loading(),
+              "unavailable request clock retains normal timeout behavior");
+    }
+
+    static void requestTimeoutBeforeBackgroundTimer(bool useSuspendAwareTimer)
+    {
+        PriceFetcher f(nullptr, useSuspendAwareTimer);
+        auto *network = installTestNetwork(f);
+        f.setBackgroundMinutes(60);
+        f.setApplicationActive(false);
+        f.onBackgroundTimeout();
+        g_requestTimeMs = 20000;
+        if (!expireBackgroundTimer(f)) {
+            check(false, "can make the background timer due before its dispatch");
+            return;
+        }
+        f.onRequestTimeout(f.m_requestId);
+        check(network->requests == 1 && !f.loading() && f.backgroundTimerDue()
+              && f.m_scheduledBackgroundRefresh == PriceFetcher::BackgroundRefresh::Ordinary,
+              "request timeout delivered first does not replace a due boundary with a retry");
+        QCoreApplication::processEvents();
+        check(network->requests == 2 && f.loading() && remainingMs(f) > 0,
+              "due background timer still dispatches one catch-up after the timeout");
+    }
 };
 
 int main(int argc, char *argv[])
@@ -209,8 +388,13 @@ int main(int argc, char *argv[])
     PriceFetcherTest::timing();
     PriceFetcherTest::freshness();
     PriceFetcherTest::scheduling(false);
+    PriceFetcherTest::requestAge(false);
+    PriceFetcherTest::requestTimeoutBeforeBackgroundTimer(false);
+    PriceFetcherTest::unavailableRequestClock();
 #ifdef Q_OS_LINUX
     PriceFetcherTest::scheduling(true);
+    PriceFetcherTest::requestAge(true);
+    PriceFetcherTest::requestTimeoutBeforeBackgroundTimer(true);
 #endif
     if (app.arguments().contains(QStringLiteral("--offline"))) {
         printf("\n%d checks, %d failures\n", g_checks, g_failures);
