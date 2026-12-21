@@ -5,9 +5,10 @@ Nykyinen hinta ja taso näkyvät värikoodattuna pallona: vihreä on halpa, kelt
 Ominaisuudet:
 - Nykyinen pörssihinta ja taso väripallona (halpa / keskitaso / kallis)
 - Ennuste: milloin hintataso vaihtuu ja mihin hintaan
-- Vieritettävä hintakuvaaja nyt-hetkestä eteenpäin, myös huomisen hinnat; palkit värjäytyvät hintatason mukaan ja keskiyö merkitään pystyviivalla kuvaajassa
+- Vieritettävä hintakuvaaja nyt-hetkestä eteenpäin, myös huomisen hinnat; palkit värjäytyvät hintatason mukaan, hintarajojen viivat arvoineen näkyvät kuvaajassa ja keskiyö merkitään pystyviivalla. Palkkia painamalla näet sen ajankohdan ja hinnan
 - Keskiarvo, alin ja ylin hinta — sekä ajankohta, jolloin ne toteutuvat
 - Asetuksista säädettävät hintarajat (oletuksena 5 ja 10 snt/kWh) ja hinnoittelutarkkuus (15 min tai 1 h)
+- Ilmoitus hintatason vaihtuessa (kytketään Asetuksista, oletuksena pois päältä; ilmoituksia tarkistetaan kun sovellus on auki)
 - Kansi näyttää nykyisen hinnan ilman sovelluksen avaamista
 - Automaattinen päivitys hintojen vaihtuessa; hakuväli pysähtyy taustalla
 
