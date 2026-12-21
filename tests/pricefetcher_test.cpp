@@ -138,22 +138,27 @@ struct PriceFetcherTest
         return f.m_refreshTimer->remainingTime();
     }
 
-    static bool expireBackgroundTimer(PriceFetcher &f)
+    static bool setBackgroundTimerDelay(PriceFetcher &f, int delayMs)
     {
 #ifdef Q_OS_LINUX
         if (f.m_backgroundTimerFd >= 0) {
-            // Make the one-shot readable while the Qt loop isn't running,
-            // as it would be on resume after missing a boundary.
+            // For a due deadline, make the one-shot readable rather than disarming it.
             itimerspec timer = {};
-            timer.it_value.tv_nsec = 1;
+            timer.it_value.tv_sec = delayMs / 1000;
+            timer.it_value.tv_nsec = delayMs == 0 ? 1 : (delayMs % 1000) * 1000000;
             if (timerfd_settime(f.m_backgroundTimerFd, 0, &timer, nullptr) != 0)
                 return false;
         } else
 #endif
         {
-            f.m_refreshTimer->start(0);
+            f.m_refreshTimer->start(delayMs);
         }
         return true;
+    }
+
+    static bool expireBackgroundTimer(PriceFetcher &f)
+    {
+        return setBackgroundTimerDelay(f, 0);
     }
 
     static bool expireAndWaitForRequest(PriceFetcher &f)
@@ -250,8 +255,12 @@ struct PriceFetcherTest
         }
         QCoreApplication::processEvents();
         check(network->requests == 1 && ordinaryArmed(60), "overdue timer starts just one catch-up and realigns");
+        if (!setBackgroundTimerDelay(f, 120000)) {
+            check(false, "can arm an ordinary boundary farther away than the retry");
+            return;
+        }
         f.m_reply->abort();
-        check(retryArmed(), "ordinary failure arms one retry after a minute");
+        check(retryArmed(), "ordinary failure arms one retry when the ordinary boundary is farther away");
         if (!expireAndWaitForRequest(f)) {
             check(false, "expired retry timer starts a request");
             return;
@@ -261,6 +270,10 @@ struct PriceFetcherTest
         check(ordinaryArmed(60), "failed retry restores ordinary scheduling");
         if (!expireAndWaitForRequest(f)) {
             check(false, "next ordinary timer starts a request after failed retry");
+            return;
+        }
+        if (!setBackgroundTimerDelay(f, 120000)) {
+            check(false, "can arm a later ordinary boundary farther away than the retry");
             return;
         }
         f.m_reply->abort();
@@ -360,6 +373,31 @@ struct PriceFetcherTest
               "unavailable request clock retains normal timeout behavior");
     }
 
+    static void ordinaryDeadlineBeforeRetry(bool useSuspendAwareTimer, int ordinaryDelayMs)
+    {
+        using Kind = PriceFetcher::BackgroundRefresh;
+        PriceFetcher f(nullptr, useSuspendAwareTimer);
+        auto *network = installTestNetwork(f);
+        f.setBackgroundMinutes(60);
+        f.setApplicationActive(false);
+        f.onBackgroundTimeout();
+        if (!setBackgroundTimerDelay(f, ordinaryDelayMs)) {
+            check(false, "can arm an ordinary deadline at or before the proposed retry");
+            return;
+        }
+        const int beforeFailure = remainingMs(f);
+        f.onRequestTimeout(f.m_requestId);
+        const int afterFailure = remainingMs(f);
+        check(network->requests == 1 && !f.loading() && !f.errorString().isEmpty()
+              && f.m_scheduledBackgroundRefresh == Kind::Ordinary
+              && beforeFailure > 0 && afterFailure > 0 && afterFailure <= beforeFailure,
+              ordinaryDelayMs < 60000 ? "failure preserves the earlier, still-pending ordinary deadline"
+                                      : "failure preserves an ordinary deadline at the retry threshold");
+        const bool dispatched = expireAndWaitForRequest(f);
+        check(dispatched && network->requests == 2 && f.m_requestKind == Kind::Ordinary,
+              "preserved deadline dispatches exactly one ordinary catch-up, not a retry");
+    }
+
     static void requestTimeoutBeforeBackgroundTimer(bool useSuspendAwareTimer)
     {
         PriceFetcher f(nullptr, useSuspendAwareTimer);
@@ -373,7 +411,7 @@ struct PriceFetcherTest
             return;
         }
         f.onRequestTimeout(f.m_requestId);
-        check(network->requests == 1 && !f.loading() && f.backgroundTimerDue()
+        check(network->requests == 1 && !f.loading() && f.backgroundTimerDueWithin(0)
               && f.m_scheduledBackgroundRefresh == PriceFetcher::BackgroundRefresh::Ordinary,
               "request timeout delivered first does not replace a due boundary with a retry");
         QCoreApplication::processEvents();
@@ -390,11 +428,15 @@ int main(int argc, char *argv[])
     PriceFetcherTest::scheduling(false);
     PriceFetcherTest::requestAge(false);
     PriceFetcherTest::requestTimeoutBeforeBackgroundTimer(false);
+    PriceFetcherTest::ordinaryDeadlineBeforeRetry(false, 45000);
+    PriceFetcherTest::ordinaryDeadlineBeforeRetry(false, 60000);
     PriceFetcherTest::unavailableRequestClock();
 #ifdef Q_OS_LINUX
     PriceFetcherTest::scheduling(true);
     PriceFetcherTest::requestAge(true);
     PriceFetcherTest::requestTimeoutBeforeBackgroundTimer(true);
+    PriceFetcherTest::ordinaryDeadlineBeforeRetry(true, 45000);
+    PriceFetcherTest::ordinaryDeadlineBeforeRetry(true, 60000);
 #endif
     if (app.arguments().contains(QStringLiteral("--offline"))) {
         printf("\n%d checks, %d failures\n", g_checks, g_failures);

@@ -31,8 +31,10 @@ the Silica UI, so they can be compiled and tested in any Qt5 environment
    clock ID is unavailable. A simulated request clock verifies that
    activation and delayed background dispatch each replace a 20-second-old
    request but keep a fresh one. Superseded callbacks cannot interfere
-   with the replacement, and an expired boundary still dispatches if
-   the request timeout is delivered first.
+   with the replacement. An ordinary boundary at or before the proposed
+   retry keeps priority, including when the boundary is already due and
+   the request timeout is delivered first. A farther boundary still
+   allows one retry.
 5. Verifies raw half-open coverage and gaps at hourly chart resolution
    without the network. A live fetch also checks that `lastRefresh` is
    set with inactive refresh off.
@@ -285,8 +287,9 @@ Additionally on hardware:
    the cover timestamp updates once and, using a request trace, verify one
    catch-up fetch after wake, not one fetch per missed boundary. If the first
    request fails while networking returns, expect at most one retry after
-   about a minute. Verify the next ordinary fetch returns to a quarter-hour
-   boundary and that an inactive fetch does not generate a level notification.
+   about a minute, unless the next ordinary boundary falls at or before
+   the retry. Verify ordinary fetches stay aligned to quarter-hour boundaries
+   and that an inactive fetch does not generate a level notification.
 4. Repeat with the setting off: there should be no catch-up while the app
    stays inactive, and a fetch should start when the app is activated.
 

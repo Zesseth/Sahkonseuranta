@@ -36,8 +36,11 @@ RPM may contain. This repo enforces them in CI
    default) fetches at the selected 15, 30 or 60 minute clock boundaries.
    The one-shot `CLOCK_BOOTTIME` timer does not wake the device. If a
    boundary passes during suspend, the app makes one catch-up request
-   when it runs again and returns to the normal schedule. When the
-   boot-time timer is unavailable, the Qt fallback counts only awake time.
+   when it runs again and returns to the normal schedule. An ordinary
+   failure can schedule one retry after a minute, but never postpones
+   an ordinary deadline already due or scheduled at or before that retry.
+   When the boot-time timer is unavailable, the Qt fallback counts only
+   awake time.
 
 ## Case study: level-change notifications (issue #51)
 

@@ -119,7 +119,7 @@ private:
     void onRequestTimeout(quint64 requestId);
     void onFinished(quint64 requestId);
     void onBackgroundTimeout();
-    bool backgroundTimerDue() const;
+    bool backgroundTimerDueWithin(int delayMs) const;
     void updatePrices(const QJsonArray &prices, const QDateTime &now);
     QVariantMap currentRawPrice(const QDateTime &now) const;
     void buildBars(const QDateTime &now, const QVariantMap &currentRawPrice);

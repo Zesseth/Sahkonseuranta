@@ -209,25 +209,34 @@ void PriceFetcher::onBackgroundTimeout()
     startRefresh(m_scheduledBackgroundRefresh);
 }
 
-bool PriceFetcher::backgroundTimerDue() const
+bool PriceFetcher::backgroundTimerDueWithin(int delayMs) const
 {
 #ifdef Q_OS_LINUX
     if (m_backgroundTimerFd >= 0) {
         itimerspec timer = {};
-        return timerfd_gettime(m_backgroundTimerFd, &timer) == 0
-                && timer.it_value.tv_sec == 0 && timer.it_value.tv_nsec == 0;
+        if (timerfd_gettime(m_backgroundTimerFd, &timer) != 0)
+            return false;
+        // A retained timerfd is armed as a one-shot, so zero means its
+        // deadline has passed. Compare without rounding down to milliseconds.
+        const qint64 remainingNs = qint64(timer.it_value.tv_sec) * 1000000000
+                + timer.it_value.tv_nsec;
+        return remainingNs <= qint64(delayMs) * 1000000;
     }
 #endif
-    return m_refreshTimer->remainingTime() == 0;
+    const int remainingMs = m_refreshTimer->remainingTime();
+    return remainingMs >= 0 && remainingMs <= delayMs;
 }
 
 void PriceFetcher::scheduleBackgroundRetry(BackgroundRefresh failedKind)
 {
-    // Each ordinary request gets one retry, unless the next fetch is already
-    // due. Don't discard an overdue catch-up if completion runs first on resume.
-    if (!m_applicationActive && m_backgroundMinutes > 0
-        && failedKind == BackgroundRefresh::Ordinary && !backgroundTimerDue())
-        applyBackgroundSchedule(BackgroundRefresh::Retry);
+    if (m_applicationActive || m_backgroundMinutes == 0 || failedKind != BackgroundRefresh::Ordinary)
+        return;
+    // Never postpone an ordinary deadline to make room for a retry, even
+    // when the ordinary timer is already due but hasn't dispatched yet.
+    if (m_scheduledBackgroundRefresh == BackgroundRefresh::Ordinary
+        && backgroundTimerDueWithin(kBackgroundRetryMs))
+        return;
+    applyBackgroundSchedule(BackgroundRefresh::Retry);
 }
 
 void PriceFetcher::stopBackgroundTimer()
