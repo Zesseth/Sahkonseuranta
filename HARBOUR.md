@@ -78,12 +78,3 @@ In short: the notifications are **foreground-only alerts**. Background
 or lock-screen alerts would require a mechanism the Store does not
 allow, so they are explicitly out of scope rather than implemented via
 a non-Store channel.
-
-## Developer test hooks
-
-One env-var hook exists purely for development testing (documented in
-TESTING.md): `SAHKONSEURANTA_TEST_BOTTOM_INSET` simulates the phone's
-bottom gesture area in the emulator. It is read only when explicitly set
-in the launch environment — a normal launch from the app grid or a Store
-install never has it set — so it cannot activate in production use. It
-adds no permissions, files or background behavior to the Store RPM.
