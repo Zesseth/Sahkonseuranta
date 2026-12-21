@@ -449,13 +449,13 @@ Item {
                 id: cheapKey
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: 12
-                height: 12
+                width: 8
+                height: 8
                 radius: 2
                 color: graph.barColor(graph.cheapThreshold)
                 // same white/theme casing as the threshold lines, so the
                 // color key stays visible even over same-colored bars
-                border.width: 2
+                border.width: 1.5
                 border.color: Theme.primaryColor
             }
             Label {
@@ -465,7 +465,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: graph.fmtThreshold(graph.cheapThreshold)
                 color: Theme.primaryColor
-                font.pixelSize: Theme.fontSizeSmall
+                // same tiny size as the grid/axis labels (user feedback)
+                font.pixelSize: Theme.fontSizeTiny
                 font.bold: true
             }
         }
@@ -484,11 +485,11 @@ Item {
                 id: expensiveKey
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: 12
-                height: 12
+                width: 8
+                height: 8
                 radius: 2
                 color: graph.barColor(graph.expensiveThreshold)
-                border.width: 2
+                border.width: 1.5
                 border.color: Theme.primaryColor
             }
             Label {
@@ -498,7 +499,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: graph.fmtThreshold(graph.expensiveThreshold)
                 color: Theme.primaryColor
-                font.pixelSize: Theme.fontSizeSmall
+                font.pixelSize: Theme.fontSizeTiny
                 font.bold: true
             }
         }
