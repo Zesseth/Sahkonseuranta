@@ -58,11 +58,31 @@ Item {
     // Nice-value scaling: top rounds up to the next whole ten
     // (a max of 28 -> 30, of 10.5 -> 20, of up to 10 -> 10); negative
     // prices extend the axis downward in steps of five cents. Zero is
-    // always inside the range.
-    readonly property double tickTop: dataMax <= 0.0 ? 0.0 : Math.ceil(dataMax / 10.0) * 10.0
-    readonly property double tickBottom: dataMin >= 0.0 ? 0.0 : Math.floor(dataMin / 5.0) * 5.0
-    readonly property double minV: tickBottom
-    readonly property double maxV: Math.max(tickTop, tickBottom + 10.0)
+    // always inside the range. The configured thresholds are always
+    // inside the drawn range too — previously a threshold above the
+    // data max made its line and axis value vanish entirely.
+    readonly property double tickTop: {
+        var top = dataMax <= 0.0 ? 0.0 : Math.ceil(dataMax / 10.0) * 10.0
+        return Math.max(top, Math.ceil(Math.max(cheapThreshold, expensiveThreshold) / 10.0) * 10.0)
+    }
+    readonly property double tickBottom: {
+        var bottom = dataMin >= 0.0 ? 0.0 : Math.floor(dataMin / 5.0) * 5.0
+        return Math.min(bottom, Math.floor(Math.min(cheapThreshold, expensiveThreshold) / 5.0) * 5.0)
+    }
+    // Half a grid step of headroom above the top tick (and below a
+    // negative bottom tick) so a value sitting exactly on the top tick
+    // — e.g. threshold 20 with max label 20 — has room for its text
+    // instead of being clamped against the plot edge (user feedback).
+    readonly property double minV: tickBottom - (tickBottom < 0.0 ? 5.0 : 0.0)
+    readonly property double maxV: Math.max(tickTop, tickBottom + 10.0) + 5.0
+
+    // True when a grid tick coincides with a configured threshold: the
+    // grid label is then hidden so the bold threshold value replaces it
+    // instead of two numbers overlapping at the same height.
+    function isThresholdValue(v) {
+        return Math.abs(v - cheapThreshold) < 0.001
+                || Math.abs(v - expensiveThreshold) < 0.001
+    }
     readonly property double pxPerUnit: plotArea.height / Math.max(maxV - minV, 0.001)
     readonly property double zeroFromBottom: (0.0 - minV) * pxPerUnit
 
@@ -179,6 +199,9 @@ Item {
                 text: modelData
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeTiny
+                // a grid tick that coincides with a threshold is shown
+                // by the bold threshold label instead (no overlap)
+                visible: !graph.isThresholdValue(modelData)
             }
         }
 

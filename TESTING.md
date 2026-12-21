@@ -153,7 +153,12 @@ sfdk emulator --armv7hl   # or the x86 VM
          level color, same tiny font as the grid values — no bars behind
          the text);
          with thresholds 1 cent apart the two axis values do not overlap
-         (the lower one moves below its line)
+         (the lower one moves below its line); a threshold above the data
+         max still gets its line and axis value (thresholds are included
+         in the value range), the top of the scale has half a grid step
+         of headroom so a value on the top tick is not clamped against
+         the edge, and a grid tick that coincides with a threshold is
+         hidden so the two numbers never overlap
    - [ ] Press/hold a chart bar (issue #53): a two-line label (price
          "13,45 snt/kWh" then day+time "Su 19:30") appears at the top edge
          of the plot, centered on the bar, connected to the bar with a
