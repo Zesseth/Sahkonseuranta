@@ -5,9 +5,10 @@ The current price and its level are shown as a color-coded ball: green = cheap, 
 Features:
 - Current spot price and level as a color ball (cheap / medium / expensive)
 - Forecast: when the price level changes and at what price
-- Scrollable price chart from "now" onwards, including tomorrow's prices; bars are colored by level and each midnight is marked with a vertical line in the chart
+- Scrollable price chart from "now" onwards, including tomorrow's prices; bars are colored by level, threshold lines with their values are drawn in the chart and each midnight is marked with a vertical line. Pressing a bar shows its time and price
 - Average, min and max price — and the time they occur
 - Adjustable price thresholds (default 5 and 10 c/kWh) and resolution (15 min or 1 h) in Settings
+- Notification when the price level changes (enabled in Settings, off by default; checked while the app is open)
 - Cover page shows the current price without opening the app
 - Automatic refresh when prices change; fetching pauses in the background
 
