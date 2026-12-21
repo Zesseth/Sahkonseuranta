@@ -8,7 +8,7 @@ Features:
 - Scrollable price chart from "now" onwards, including tomorrow's prices; bars are colored by level, threshold lines with their values are drawn in the chart and each midnight is marked with a vertical line. Pressing a bar shows its time and price
 - Average, min and max price — and the time they occur
 - Adjustable price thresholds (default 5 and 10 c/kWh) and resolution (15 min or 1 h) in Settings
-- Notification when the price level changes (enabled in Settings, off by default; checked while the app is open)
+- Notification when the price level changes (enabled in Settings, off by default; checked only while the app is active)
 - Cover shows the current price and when it was last refreshed
 - Prices refresh automatically as they change. Optional cover refresh (off by default) runs every 15, 30 or 60 minutes while the app is inactive
 
