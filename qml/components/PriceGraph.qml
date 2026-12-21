@@ -449,10 +449,14 @@ Item {
                 id: cheapKey
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: 10
-                height: 10
+                width: 12
+                height: 12
                 radius: 2
                 color: graph.barColor(graph.cheapThreshold)
+                // same white/theme casing as the threshold lines, so the
+                // color key stays visible even over same-colored bars
+                border.width: 2
+                border.color: Theme.primaryColor
             }
             Label {
                 id: cheapLabel
@@ -480,10 +484,12 @@ Item {
                 id: expensiveKey
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: 10
-                height: 10
+                width: 12
+                height: 12
                 radius: 2
                 color: graph.barColor(graph.expensiveThreshold)
+                border.width: 2
+                border.color: Theme.primaryColor
             }
             Label {
                 id: expensiveLabel
