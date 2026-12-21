@@ -149,9 +149,9 @@ sfdk emulator --armv7hl   # or the x86 VM
          so they stay visible over same-colored bars and on any ambience,
          with value labels at the right edge, clearly distinguishable
          from the 5-cent gray grid, also when scrolled; the values appear
-         as solid level-color badges with black bold text (ambience-
-         independent contrast);
-         with thresholds 1 cent apart the two value badges do not overlap
+         as a small level-color square plus the value in Theme.primaryColor
+         (legend style, no background box);
+         with thresholds 1 cent apart the two value labels do not overlap
          (the lower one moves below its line)
    - [ ] Press/hold a chart bar (issue #53): a two-line label (price
          "13,45 snt/kWh" then day+time "Su 19:30") appears at the top edge
