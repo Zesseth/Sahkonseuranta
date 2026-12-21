@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 #include "settings.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QSettings>
 #include <QStandardPaths>
@@ -9,6 +10,7 @@ namespace {
 const char *kKeyCheap = "cheapThreshold";
 const char *kKeyExpensive = "expensiveThreshold";
 const char *kKeyResolution = "resolution";
+const char *kKeyNotificationsEnabled = "notificationsEnabled";
 // The green threshold must always be strictly below the red one.
 // Thresholds are whole cents.
 const double kMinThresholdGap = 1.0;
@@ -48,6 +50,20 @@ double Settings::expensiveThreshold() const
 int Settings::resolution() const
 {
     return m_resolution;
+}
+
+bool Settings::notificationsEnabled() const
+{
+    return m_notificationsEnabled;
+}
+
+void Settings::setNotificationsEnabled(bool enabled)
+{
+    if (m_notificationsEnabled == enabled)
+        return;
+    m_notificationsEnabled = enabled;
+    save();
+    emit notificationsEnabledChanged();
 }
 
 void Settings::setCheapThreshold(double value)
@@ -104,6 +120,7 @@ void Settings::load()
     const int res = s.value(QString::fromLatin1(kKeyResolution), 15).toInt();
     if (res == 15 || res == 60)
         m_resolution = res;
+    m_notificationsEnabled = s.value(QString::fromLatin1(kKeyNotificationsEnabled), false).toBool();
 }
 
 void Settings::save()
@@ -112,4 +129,12 @@ void Settings::save()
     s.setValue(QString::fromLatin1(kKeyCheap), m_cheap);
     s.setValue(QString::fromLatin1(kKeyExpensive), m_expensive);
     s.setValue(QString::fromLatin1(kKeyResolution), m_resolution);
+    s.setValue(QString::fromLatin1(kKeyNotificationsEnabled), m_notificationsEnabled);
+    // Flush synchronously: relying on the QSettings destructor lost all
+    // settings on device when the app was killed or the phone rebooted
+    // before the flush (issue #47). Covers every key written above.
+    s.sync();
+    if (s.status() != QSettings::NoError)
+        qWarning() << "Settings: failed to write" << s.fileName()
+                   << "status" << s.status();
 }

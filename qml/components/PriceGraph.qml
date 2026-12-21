@@ -5,9 +5,10 @@ import "Levels.js" as Levels
 
 // Scrollable bar chart starting at the current price period (history
 // before "now" is dropped on every refresh). The current bar is
-// highlighted, the configured thresholds are drawn as dashed
-// horizontal lines, the x axis labels whole hours and the left y axis
-// shows the value range in whole cents per kWh.
+// highlighted, the configured thresholds are drawn as solid colored
+// horizontal lines with their value labels, the x axis labels whole
+// hours and the left y axis shows the value range in whole cents per
+// kWh. Pressing a bar shows its price above the bar (issues #52/#53).
 Item {
     id: graph
 
@@ -15,6 +16,8 @@ Item {
     property int nowIndex: -1
     property double cheapThreshold: 2.0
     property double expensiveThreshold: 10.0
+    // Bar under the finger while pressed (-1 = not pressed), issue #53
+    property int pressedIndex: -1
 
     // Bar width from the screen: aim for roughly 6.5 hours of quarter
     // bars or 14 hours of hourly bars visible at once, letting a
@@ -55,11 +58,56 @@ Item {
     // Nice-value scaling: top rounds up to the next whole ten
     // (a max of 28 -> 30, of 10.5 -> 20, of up to 10 -> 10); negative
     // prices extend the axis downward in steps of five cents. Zero is
-    // always inside the range.
-    readonly property double tickTop: dataMax <= 0.0 ? 0.0 : Math.ceil(dataMax / 10.0) * 10.0
-    readonly property double tickBottom: dataMin >= 0.0 ? 0.0 : Math.floor(dataMin / 5.0) * 5.0
-    readonly property double minV: tickBottom
-    readonly property double maxV: Math.max(tickTop, tickBottom + 10.0)
+    // always inside the range. The configured thresholds are always
+    // inside the drawn range too — previously a threshold above the
+    // data max made its line and axis value vanish entirely.
+    readonly property double tickTop: {
+        var top = dataMax <= 0.0 ? 0.0 : Math.ceil(dataMax / 10.0) * 10.0
+        return Math.max(top, Math.ceil(Math.max(cheapThreshold, expensiveThreshold) / 10.0) * 10.0)
+    }
+    readonly property double tickBottom: {
+        var bottom = dataMin >= 0.0 ? 0.0 : Math.floor(dataMin / 5.0) * 5.0
+        return Math.min(bottom, Math.floor(Math.min(cheapThreshold, expensiveThreshold) / 5.0) * 5.0)
+    }
+    // Headroom above the top tick (and below a negative bottom tick) is
+    // exactly what the axis value label needs in pixels, converted to
+    // value units — no more, no less (user feedback: a fixed half grid
+    // step was far too much). Solved from h/(R+h)*H >= n so the top
+    // line sits n px below the plot edge and its centered label fits.
+    readonly property double baseTop: Math.max(tickTop, tickBottom + 10.0)
+    readonly property double baseBottom: tickBottom
+    readonly property double headroom: {
+        var R = baseTop - baseBottom
+        var n = Theme.fontSizeTiny * 0.9   // half label height + margin, px
+        var H = plotArea.height
+        return (H > n && R > 0) ? n * R / (H - n) : 0.0
+    }
+    readonly property double minV: baseBottom - (baseBottom < 0.0 ? headroom : 0.0)
+    readonly property double maxV: baseTop + headroom
+
+    readonly property bool cheapThresholdVisible: bars.length > 0
+            && cheapThreshold >= minV && cheapThreshold <= maxV
+    readonly property bool expensiveThresholdVisible: bars.length > 0
+            && expensiveThreshold >= minV && expensiveThreshold <= maxV
+    readonly property double axisLabelH: Theme.fontSizeTiny * 1.5
+
+    // Hide a grid label when its rendered position would intersect
+    // either FINAL threshold-label position (re-review fix: hiding only
+    // exact value matches was not enough — a threshold of 9 sits right
+    // next to the 10 tick, and clamping can stack labels). References
+    // the actual label items so their post-clamp positions are used.
+    function gridLabelCollides(v) {
+        var h = axisLabelH
+        var gy = yAxis.height - yFromBottom(v) - h / 2
+        gy = Math.min(Math.max(gy, 0), yAxis.height - h)
+        if (expensiveThresholdVisible
+                && Math.abs(gy - expensiveLabel.y) < Math.max(h, expensiveLabel.height))
+            return true
+        if (cheapThresholdVisible
+                && Math.abs(gy - cheapLabel.y) < Math.max(h, cheapLabel.height))
+            return true
+        return false
+    }
     readonly property double pxPerUnit: plotArea.height / Math.max(maxV - minV, 0.001)
     readonly property double zeroFromBottom: (0.0 - minV) * pxPerUnit
 
@@ -79,16 +127,15 @@ Item {
         return [qsTr("Su"), qsTr("Ma"), qsTr("Ti"), qsTr("Ke"), qsTr("To"), qsTr("Pe"), qsTr("La")][date.getDay()]
     }
 
-    // Y axis ticks: every five cents below zero, every ten above
-    readonly property var yTicks: {
-        var t = []
-        for (var v = tickBottom; v < 0; v += 5)
-            t.push(v)
-        t.push(0)
-        for (var v2 = 10; v2 <= tickTop; v2 += 10)
-            t.push(v2)
-        return t
-    }
+    // Y axis ticks. Steps are bounded with Levels.boundedStep so the
+    // tick count stays small even for extreme configured thresholds
+    // (re-review fix: a 1,000,000 cent threshold used to create 100k
+    // label delegates). Normal ranges keep 5 below zero / 10 above.
+    readonly property double yTickStepNeg: Levels.boundedStep(-tickBottom, 5, 6)
+    readonly property double yTickStepPos: Levels.boundedStep(tickTop, 10, 12)
+    readonly property double gridStep: Levels.boundedStep(tickTop - tickBottom, 5, 40)
+    readonly property var yTicks: Levels.buildYTicks(tickBottom, tickTop,
+                                                     yTickStepNeg, yTickStepPos)
 
 
     function yFromBottom(value) {
@@ -103,12 +150,28 @@ Item {
         return index * barWidth
     }
 
+    // "13,68" - same formatting as the main page
+    function fmtPrice(v) {
+        return v.toFixed(2).replace(".", ",")
+    }
+
+    // "Su 19:30" - weekday abbreviation + HH:mm
+    function fmtDayTime(d) {
+        function pad(n) { return n < 10 ? "0" + n : "" + n }
+        return weekdayAbbr(d) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes())
+    }
+
     // Show the current bar as the first bar of the view so the user
     // scrolls forward from now. Accepts the index as an argument because
     // our own nowIndex binding may not have re-evaluated yet when the
     // caller's onBarsChanged fires.
     property int pendingNowIndex: -1
+    // Auto-scroll to "now" only once (issue #54): later refreshes must not
+    // yank the view back, so the user can browse the whole timeline
+    property bool scrolledToNow: false
     function scrollToNow(idx) {
+        if (scrolledToNow)
+            return
         var target = (idx === undefined) ? nowIndex : idx
         if (target < 0 || bars.length === 0)
             return
@@ -129,6 +192,7 @@ Item {
             var x = graph.pendingNowIndex * bw
             var maxX = graph.bars.length * bw - scroll.width
             scroll.contentX = Math.max(0, Math.min(x, Math.max(0, maxX)))
+            graph.scrolledToNow = true
         }
     }
 
@@ -159,7 +223,58 @@ Item {
                 text: modelData
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeTiny
+                // hidden when it would intersect a final threshold label
+                visible: !graph.gridLabelCollides(modelData)
             }
+        }
+
+        // Threshold values on the Y axis itself (user proposal): there
+        // are no bars behind the axis column, so the level colors stay
+        // readable without any box or outline. Bold + level color
+        // distinguishes them from the gray grid ticks. Plain numbers,
+        // same format as the grid values (the unit is in the caption).
+        Label {
+            id: cheapLabel
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.paddingSmall
+            // centered on the threshold line; collisions are resolved
+            // AFTER clamping against the actual expensive label position
+            // (re-review fix: pre-clamp logic could still stack labels)
+            y: {
+                var lineY = yAxis.height - graph.yFromBottom(graph.cheapThreshold)
+                var h = Math.max(height, expensiveLabel.height)
+                var y = Math.min(Math.max(lineY - height / 2, 0), yAxis.height - height)
+                if (graph.expensiveThresholdVisible
+                        && Math.abs(y - expensiveLabel.y) < h) {
+                    var below = Math.min(Math.max(lineY + height / 2 + Theme.paddingSmall / 4, 0),
+                                         yAxis.height - height)
+                    if (Math.abs(below - expensiveLabel.y) >= h)
+                        y = below
+                    else if (expensiveLabel.y - height >= 0)
+                        y = expensiveLabel.y - height
+                    else
+                        y = below
+                }
+                return y
+            }
+            visible: graph.cheapThresholdVisible
+            text: Math.round(graph.cheapThreshold)
+            color: graph.barColor(graph.cheapThreshold)
+            font.pixelSize: Theme.fontSizeTiny
+            font.bold: true
+        }
+
+        Label {
+            id: expensiveLabel
+            anchors.right: parent.right
+            anchors.rightMargin: Theme.paddingSmall
+            y: Math.min(Math.max(yAxis.height - graph.yFromBottom(graph.expensiveThreshold) - height / 2, 0),
+                        yAxis.height - height)
+            visible: graph.expensiveThresholdVisible
+            text: Math.round(graph.expensiveThreshold)
+            color: graph.barColor(graph.expensiveThreshold)
+            font.pixelSize: Theme.fontSizeTiny
+            font.bold: true
         }
     }
 
@@ -208,7 +323,9 @@ Item {
                             // "Now" highlight: a slightly emphasized border
                             // on the current bar (the axis no longer carries
                             // a separate marker dot on top of the hour label)
-                            border.width: index === graph.nowIndex ? 3 : 0
+                            // "Now" bar and the bar under the finger share
+                            // the same highlight (issue #53)
+                            border.width: (index === graph.nowIndex || index === graph.pressedIndex) ? 3 : 0
                             border.color: Theme.primaryColor
                         }
                     }
@@ -218,8 +335,13 @@ Item {
             // Threshold dashes and the average line, scrolling with the bars
             Canvas {
                 id: linesCanvas
-                anchors.fill: parent
+                // Explicit geometry (no anchors.fill + width mix) so the
+                // canvas unambiguously covers the whole scrollable content
+                // and the lines scroll with the bars (issue #54)
+                x: 0
+                y: 0
                 width: scroll.contentWidth
+                height: scroll.height
                 visible: graph.bars.length > 0
 
                 onPaint: {
@@ -254,7 +376,7 @@ Item {
                     }
                     // Gray grid: horizontal every five cents
                     var gridCol = Theme.rgba(Theme.secondaryColor, 0.35)
-                    for (var v = graph.tickBottom; v <= graph.tickTop + 0.01; v += 5)
+                    for (var v = graph.tickBottom; v <= graph.tickTop + 0.01; v += graph.gridStep)
                         dashedH(gridCol, v, 3, 5)
                     // ...and vertical at every whole hour
                     for (var i = 0; i < graph.bars.length; ++i) {
@@ -276,19 +398,117 @@ Item {
                             ctx.stroke()
                         }
                     }
+                    // Threshold lines on top (issue #52), model A casing:
+                    // a wider Theme.primaryColor underlay guarantees
+                    // contrast against same-colored bars and any ambience
+                    // (it flips light/dark automatically), while the level
+                    // color line on top keeps the green/red meaning.
+                    function solidH(color, value) {
+                        if (value < graph.minV || value > graph.maxV)
+                            return
+                        var y = height - graph.yFromBottom(value)
+                        ctx.strokeStyle = Qt.rgba(Theme.primaryColor.r,
+                                                  Theme.primaryColor.g,
+                                                  Theme.primaryColor.b, 0.6)
+                        ctx.lineWidth = 4
+                        ctx.beginPath()
+                        ctx.moveTo(0, y)
+                        ctx.lineTo(width, y)
+                        ctx.stroke()
+                        ctx.strokeStyle = color
+                        ctx.lineWidth = 3
+                        ctx.beginPath()
+                        ctx.moveTo(0, y)
+                        ctx.lineTo(width, y)
+                        ctx.stroke()
+                    }
+                    solidH(graph.barColor(graph.cheapThreshold), graph.cheapThreshold)
+                    solidH(graph.barColor(graph.expensiveThreshold), graph.expensiveThreshold)
                     ctx.lineWidth = 1
-                    // Threshold lines on top, colored
-                    dashedH(graph.barColor(graph.cheapThreshold), graph.cheapThreshold, 4, 4)
-                    dashedH(graph.barColor(graph.expensiveThreshold), graph.expensiveThreshold, 4, 4)
+
+                    // Pressed bar (issue #53): dashed connector from the
+                    // top label down to the top of the pressed bar. Theme
+                    // color at 0.8 opacity stays readable on both light and
+                    // dark ambiences (review fix; was hardcoded white).
+                    if (graph.pressedIndex >= 0 && graph.pressedIndex < graph.bars.length) {
+                        var bx = graph.barX(graph.pressedIndex) + graph.barWidth / 2
+                        var bp = graph.bars[graph.pressedIndex].price
+                        var barTop = height - graph.yFromBottom(Math.max(bp, 0))
+                        var from = Theme.paddingSmall + pressedPriceLabel.height
+                        if (barTop > from) {
+                            ctx.strokeStyle = Qt.rgba(Theme.primaryColor.r,
+                                                      Theme.primaryColor.g,
+                                                      Theme.primaryColor.b, 0.8)
+                            ctx.beginPath()
+                            var yy = from
+                            while (yy < barTop) {
+                                ctx.moveTo(bx, yy)
+                                ctx.lineTo(bx, Math.min(yy + 4, barTop))
+                                yy += 8
+                            }
+                            ctx.stroke()
+                        }
+                    }
                 }
 
                 Connections {
                     target: graph
                     onBarsChanged: linesCanvas.requestPaint()
+                    onPressedIndexChanged: linesCanvas.requestPaint()
+                    // Thresholds changed in Settings: the lines are drawn
+                    // imperatively, so repaint immediately (bar colors and
+                    // value labels are bindings and update on their own)
+                    onCheapThresholdChanged: linesCanvas.requestPaint()
+                    onExpensiveThresholdChanged: linesCanvas.requestPaint()
                 }
             }
 
+            // Touch: press/hold a bar to show its price above it and
+            // highlight the bar like the "now" bar (issue #53). The index
+            // is computed in content coordinates so the label follows the
+            // finger also while the chart scrolls.
+            MouseArea {
+                id: barTouch
+                width: Math.max(scroll.contentWidth, scroll.width)
+                height: scroll.height
+                onPressed: updatePressed(mouse.x)
+                onPositionChanged: if (pressed) updatePressed(mouse.x)
+                onReleased: graph.pressedIndex = -1
+                onCanceled: graph.pressedIndex = -1
+                function updatePressed(mx) {
+                    if (graph.bars.length === 0)
+                        return
+                    // mouse.x is already in content coordinates (the
+                    // MouseArea is a child of the Flickable's contentItem),
+                    // so do NOT add scroll.contentX here — that would
+                    // double-count and point at a future bar (issue #53)
+                    var i = Math.floor(mx / graph.barWidth)
+                    graph.pressedIndex = Math.max(0, Math.min(i, graph.bars.length - 1))
+                }
+            }
+
+            // Pressed bar readout: pinned to the top edge of the plot, two
+            // lines (price, then day+time), connected to the bar with a
+            // white dashed vertical line drawn in linesCanvas (#53)
+            Label {
+                id: pressedPriceLabel
+                visible: graph.pressedIndex >= 0 && graph.pressedIndex < graph.bars.length
+                width: Math.min(Math.max(graph.barWidth * 4, 90), Math.max(scroll.contentWidth, 1))
+                x: Math.max(0, Math.min(graph.barX(graph.pressedIndex) + graph.barWidth / 2 - width / 2,
+                                         Math.max(scroll.contentWidth - width, 0)))
+                y: Theme.paddingSmall
+                horizontalAlignment: Text.AlignHCenter
+                text: visible
+                      ? graph.fmtDayTime(graph.bars[graph.pressedIndex].start) + "\n"
+                        + graph.fmtPrice(graph.bars[graph.pressedIndex].price) + " snt/kWh"
+                      : ""
+                color: Theme.primaryColor
+                font.pixelSize: Theme.fontSizeSmall
+                font.bold: true
+            }
+
         }
+
     }
 
     // X axis: hour labels positioned absolutely over their bars,

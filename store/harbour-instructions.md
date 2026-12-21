@@ -16,8 +16,8 @@ Kun uusi versio on valmis (tag + release + RPM:t kohdallaan), täytä Harbour-lo
 | Recent changes | `recent-changes-fi.md` / `recent-changes-en.md` |
 | Category | Utilities |
 | Package name | lukittu: `harbour-sahkonseuranta` |
-| Binaries | `RPMS/harbour-sahkonseuranta-<versio>-1.armv7hl.rpm` **ja** `...-1.aarch64.rpm`. **Ei widget-noarchia** (tulee Chumista) |
-| From OS version | **Jätä tyhjäksi / default** — havaitut versiot 3.4.0.* … 5.1.0.* käyvät kaikki (widgetti vaatii 5.x:n, mutta appi toimii myös 4.x:llä) |
+| Binaries | `RPMS/harbour-sahkonseuranta-<versio>-1.armv7hl.rpm` **ja** `...-1.aarch64.rpm` |
+| From OS version | **Jätä tyhjäksi / default** — havaitut versiot 3.4.0.* … 5.1.0.* käyvät kaikki |
 | Device type | Phone |
 | Icon | `store/icon-172x172.png` (172×172) |
 | Screenshots | `store/screenshots/01-main-page.png` (1080×2400); lisää halutessasi toinen kuva samasta kansiosta |
@@ -40,13 +40,11 @@ Kun uusi versio on valmis (tag + release + RPM:t kohdallaan), täytä Harbour-lo
 Ei tunnuksia eikä salasanoja; appi pyytää vain Internet-luvan.
 Kuvaajan korjauksen voi tarkistaa emulaattorissa käynnistämällä:
 SAHKONSEURANTA_TEST_BOTTOM_INSET=96 sailfish-qml harbour-sahkonseuranta
-Events View -widgetti tulee erillisellä companion-paketilla OpenRepos/Chumiin (ei tässä paketissa).
 ```
 
 ## Tarkistuslist ennen Submit
 - [ ] Version kasvanut (spec/yaml/CMakeLists samat)
 - [ ] `sfdk check` 0 errors
 - [ ] Molemmat arch-RPM:t mukana (armv7hl + aarch64)
-- [ ] Widget-RPM EI mukana
 - [ ] Kuvat oikeista kokoluokista (≥1080 px leveä, ikoni 172×172, cover 1080×540)
 - [ ] Tekstit copypastettu store/*.md -tiedostoista sellaisenaan

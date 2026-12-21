@@ -35,6 +35,7 @@ int main(int argc, char *argv[])
     check(s.cheapThreshold() == 5.0, "default cheap threshold is 5.0");
     check(s.expensiveThreshold() == 10.0, "default expensive threshold is 10.0");
     check(s.resolution() == 15, "default resolution is 15 min");
+    check(s.notificationsEnabled() == false, "default notificationsEnabled is false (default off, issue #51)");
 
     s.setCheapThreshold(4.5);
     check(s.cheapThreshold() == 5.0, "cheap threshold rounds to whole cents");
@@ -61,11 +62,33 @@ int main(int argc, char *argv[])
     s.setResolution(0);
     check(s.resolution() == 60, "invalid resolution 0 rejected");
 
+    s.setNotificationsEnabled(true);
+    check(s.notificationsEnabled() == true, "notificationsEnabled set to true");
+    s.setNotificationsEnabled(true);
+    check(s.notificationsEnabled() == true, "setting notificationsEnabled true again is a no-op");
+    s.setNotificationsEnabled(false);
+    check(s.notificationsEnabled() == false, "notificationsEnabled set back to false");
+
+    s.setNotificationsEnabled(true);
+
+    // Issue #47 regression: every save() must flush to disk synchronously
+    // (sync()), not only when the QSettings object is destroyed — otherwise
+    // a killed app / reboot loses all settings. Assert all keys on disk.
+    QFile f(Settings::settingsFilePath(org, appl));
+    check(f.open(QIODevice::ReadOnly), "settings file exists on disk right after save (#47)");
+    const QByteArray ini = f.readAll();
+    f.close();
+    check(ini.contains("cheapThreshold=0"), "cheap threshold on disk after save (#47)");
+    check(ini.contains("expensiveThreshold=8"), "expensive threshold on disk after save (#47)");
+    check(ini.contains("resolution=60"), "resolution on disk after save (#47)");
+    check(ini.contains("notificationsEnabled=true"), "notificationsEnabled on disk after save (#51+#47)");
+
     // A fresh instance must read back the persisted values.
     Settings s2(nullptr, org, appl);
     check(s2.cheapThreshold() == 0.0, "cheap threshold persisted");
     check(s2.expensiveThreshold() == 8.0, "expensive threshold persisted");
     check(s2.resolution() == 60, "resolution persisted");
+    check(s2.notificationsEnabled() == true, "notificationsEnabled persisted");
 
     QFile::remove(Settings::settingsFilePath(org, appl));
 

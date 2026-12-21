@@ -10,7 +10,6 @@ Ominaisuudet:
 - Asetuksista säädettävät hintarajat (oletuksena 5 ja 10 snt/kWh) ja hinnoittelutarkkuus (15 min tai 1 h)
 - Kansi näyttää nykyisen hinnan ilman sovelluksen avaamista
 - Automaattinen päivitys hintojen vaihtuessa; hakuväli pysähtyy taustalla
-- Events View -widgetti (Sailfish OS 5.x) erillisellä companion-paketilla OpenRepos/Chumista
 
 Kaikki hinnat sisältävät arvonlisäveron (ALV 25,5 %), mutta eivät verkkoyhtiön siirtomaksuja eivätkä sähköveroa.
 

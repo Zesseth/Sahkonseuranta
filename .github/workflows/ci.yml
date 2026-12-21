@@ -42,3 +42,20 @@ jobs:
           qmake tests.pro -o Makefile
           make
           ./pricefetcher_test
+
+  qml-tests:
+    runs-on: ubuntu-24.04
+    env:
+      TZ: Europe/Helsinki
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt5 QML tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qt5-qmake qtbase5-dev qtdeclarative5-dev qtdeclarative5-dev-tools qml-module-qtquick2 qml-module-qttest
+
+      - name: QML unit tests (tests/qml)
+        working-directory: tests/qml
+        run: qmltestrunner -input .

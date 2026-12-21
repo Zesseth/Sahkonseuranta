@@ -11,8 +11,9 @@
 # The applied policy:
 #   - all changes to main go through pull requests
 #     (no direct pushes, not even by admins)
-#   - the CI workflow must pass ("unit-tests" check, strict: branch
-#     must be up to date with main)
+#   - the CI workflows must pass ("unit-tests", "qml-tests" and
+#     "static-checks" / harbour-compliance checks,
+#     strict: branch must be up to date with main)
 #   - no approving reviews are required, so a solo maintainer can
 #     merge their own PRs; set required_approving_review_count to 1
 #     once additional reviewers exist (note: an author can never
@@ -28,7 +29,9 @@ gh api -X PUT repos/Zesseth/Sahkonseuranta/branches/main/protection --input - <<
   "required_status_checks": {
     "strict": true,
     "checks": [
-      { "context": "unit-tests" }
+      { "context": "unit-tests" },
+      { "context": "qml-tests" },
+      { "context": "static-checks" }
     ]
   },
   "enforce_admins": true,

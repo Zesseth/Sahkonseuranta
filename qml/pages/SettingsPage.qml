@@ -32,8 +32,13 @@ Page {
     }
 
     SilicaFlickable {
+        id: flick
         anchors.fill: parent
-        contentHeight: column.height + Theme.paddingLarge
+        // Content always fills at least the viewport, so the footer can sit
+        // on the bottom edge of the screen; when the settings above grow,
+        // the page scrolls and the footer stays the last item at the bottom
+        contentHeight: Math.max(flick.height,
+                                column.height + footer.height + 2 * Theme.paddingLarge)
 
         VerticalScrollDecorator {}
 
@@ -104,6 +109,20 @@ Page {
                 }
             }
 
+            // Generic section for feature toggles; more settings can be
+            // added here later
+            SectionHeader {
+                text: qsTr("Lisäasetukset")
+            }
+
+            TextSwitch {
+                width: parent.width
+                text: qsTr("Ilmoita notifikaatiolla")
+                description: qsTr("Ilmoitus, kun hintataso vaihtuu")
+                checked: appSettings.notificationsEnabled
+                onClicked: appSettings.notificationsEnabled = checked
+            }
+
             SectionHeader {
                 text: qsTr("Tietoja")
             }
@@ -116,6 +135,17 @@ Page {
                 color: Theme.secondaryColor
                 font.pixelSize: Theme.fontSizeSmall
             }
+
+        }
+
+        // Footer pinned to the bottom edge of the screen (design decision):
+        // with short content it rests on the screen's bottom edge, with long
+        // content the page scrolls and the footer stays the last item
+        Column {
+            id: footer
+            width: flick.width
+            spacing: Theme.paddingSmall
+            y: flick.contentHeight - footer.height - Theme.paddingLarge
 
             Label {
                 x: Theme.horizontalPageMargin

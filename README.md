@@ -25,18 +25,20 @@ English. The app collects no user data - see
   shows the start time of the ongoing price period
 - Scrollable bar chart starting at the current price period (history
   before "now" is dropped on every refresh), colored with the same
-  thresholds: current bar marked with a bright border and an axis
-  diamond, dashed threshold lines, gray grid, whole-cent y axis,
-  whole-hour x axis
+  thresholds: current bar marked with a bright border, solid colored
+  threshold lines with value labels (issues #52), gray grid, whole-cent
+  y axis, whole-hour x axis. Press/hold a bar to see its price above the
+  bar (issue #53)
 - Stats row: average / min / max over the chart window (the same
   prices the graph shows)
 - Cover page showing the current price
-- Optional **Events View widget** (Sailfish OS 5.x): the current
-  price, level ball and level-change forecast on the home screen's
-  Events View. The widget QML ships inside the Store package
-  (inert without registration); the registration file is a separate
-  companion RPM for OpenRepos/Chum - see
-  [widget/README.md](widget/README.md)
+- **System notification when the price level changes** (Halpa /
+  Keskitaso / Kallis) via `Nemo.Notifications`, a Harbour-allowed API
+  that ships in the Jolla Store package. Off by default; enable in
+  Settings ("Ilmoita notifikaatiolla") - issue #51. **Foreground-only**:
+  the first fetch after each start sets a silent baseline, and alerts
+  fire while the app is open and active (see [HARBOUR.md](HARBOUR.md)
+  for why background alerts are out of scope for a Store app)
 - Automatic refresh aligned to the quarter-hour price boundaries,
   immediate fetch when the app activates; paused in the background
 - Prices fetched from the open
@@ -64,14 +66,12 @@ qml/pages/SettingsPage.qml      — thresholds and chart resolution
 qml/components/PriceBall.qml    — colored ball + plain price
 qml/components/PriceGraph.qml   — bar chart component (threshold colors)
 qml/cover/CoverPage.qml         — cover page
-qml/eventsview/PriceWidget.qml  — Events View widget (Lipstick)
 src/main.cpp                    — startup, context properties
 src/pricefetcher.{h,cpp}        — API fetch, JSON parsing, aggregation
 src/settings.{h,cpp}            — user settings (QSettings persistence)
 icons/                          — launcher icons (86, 108, 128, 256)
 rpm/harbour-sahkonseuranta.yaml — RPM packaging
-widget/                        — Events View registration
-                                 (companion RPM, OpenRepos/Chum)
+HARBOUR.md                      — Store rules and their feature impact
 ```
 
 ## Building (SailfishOS SDK)

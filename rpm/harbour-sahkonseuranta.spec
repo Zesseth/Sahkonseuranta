@@ -9,7 +9,7 @@ Name:       harbour-sahkonseuranta
 # << macros
 
 Summary:    Electricity spot price tracking
-Version:    1.2.2
+Version:    1.3.0
 Release:    1
 Group:      Qt/Qt
 License:    AGPL-3.0-or-later
@@ -17,6 +17,7 @@ URL:        https://github.com/Zesseth/Sahkonseuranta
 Source0:    %{name}-%{version}.tar.bz2
 Source100:  harbour-sahkonseuranta.yaml
 Requires:   sailfishsilica-qt5 >= 0.10.9
+Requires:   nemo-qml-plugin-notifications-qt5
 BuildRequires:  pkgconfig(sailfishapp) >= 1.0.2
 BuildRequires:  pkgconfig(Qt5Core)
 BuildRequires:  pkgconfig(Qt5Gui)
@@ -72,6 +73,15 @@ desktop-file-install --delete-original       \
 # << files
 
 %changelog
+* Sun Dec 20 2026 Zesseth <jlahtela@users.noreply.github.com> 1.3.0-1
+- System notification when the price level changes (Halpa/Keskitaso/Kallis)
+  via Nemo.Notifications - a Harbour-allowed API, so it ships in the Jolla
+  Store package (issue #51).
+  Off by default, enabled in Settings ("Ilmoita notifikaatiolla")
+- Price chart: threshold lines drawn as solid colored lines with value
+  labels so the levels are readable (issue #52); pressing a bar shows its
+  price above the bar (issue #53); the scroll position now persists across
+  refreshes instead of snapping back to "now" (issue #54)
 * Sat Dec 12 2026 Zesseth <jlahtela@users.noreply.github.com> 1.2.2-1
 - Fix weekday abbreviation in the chart window span / min-max times being
   off by one day (QDate::dayOfWeek()-1 indexed the Su-first table wrong);
@@ -90,6 +100,7 @@ desktop-file-install --delete-original       \
   (the current bar border is emphasized instead)
 - Settings -> Tietoja states that prices include VAT (25.5 %) but not
   transfer fees or electricity tax, followed by "Versio - GitHub"
+>>>>>>> origin/main
 * Fri Oct 23 2026 Zesseth <jlahtela@users.noreply.github.com> 1.1.0-1
 - SailfishOS Events View widget (Sailfish OS 5.x): current spot price,
   level ball and level-change forecast on the home screen Events View

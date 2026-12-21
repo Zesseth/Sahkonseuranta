@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import QtQuick 2.6
 import Sailfish.Silica 1.0
+import Nemo.Notifications 1.0
 import "../components"
 import "../components/Levels.js" as Levels
 
@@ -19,6 +20,75 @@ Page {
     readonly property int testBottomInset: {
         var v = parseInt(Qt.getenv("SAHKONSEURANTA_TEST_BOTTOM_INSET"))
         return isNaN(v) || v < 0 ? 0 : v
+    }
+
+    // Last price level a notification was published for; -1 = none yet.
+    // The first fetch only establishes the baseline, later level changes
+    // publish a system notification (a Harbour-allowed API).
+    property int lastNotifiedLevel: -1
+    // Snapshot of the resolution the level baseline was taken at; -1 =
+    // no valid baseline yet. Deliberately NOT a binding to
+    // appSettings.resolution: a live binding would update before
+    // checkLevelChange() runs and defeat the resolution-switch guard
+    // (re-review fix).
+    property int levelBaselineResolution: -1
+
+    function checkLevelChange() {
+        if (!priceFetcher.hasData)
+            return
+        // Notify only when the ongoing interval is actually present in the
+        // data — a gap must not publish based on a stale price (review
+        // fix). Negative prices are valid and simply fall into the cheap
+        // level, so they are not filtered here.
+        if (priceFetcher.nowIndex < 0)
+            return
+        var level = levelOf(priceFetcher.displayPrice)
+        // The first valid observation only sets the baseline silently
+        if (levelBaselineResolution === -1) {
+            levelBaselineResolution = appSettings.resolution
+            lastNotifiedLevel = level
+            return
+        }
+        // A resolution switch changes displayPrice by design (quarter price
+        // vs hour average): re-baseline silently instead of publishing a
+        // spurious "level changed" notification (review fix)
+        if (appSettings.resolution !== levelBaselineResolution) {
+            levelBaselineResolution = appSettings.resolution
+            lastNotifiedLevel = level
+            return
+        }
+        // Baseline is always tracked; the notification itself only fires
+        // on a real level change when enabled in Settings (default off)
+        var notify = Levels.shouldNotify(level, lastNotifiedLevel,
+                                         appSettings.notificationsEnabled)
+        lastNotifiedLevel = level
+        if (!notify)
+            return
+        levelNotification.summary = qsTr("Hinnan taso vaihtui: %1").arg(page.levelName(level))
+        levelNotification.body = qsTr("Nykyinen hinta %1 snt/kWh on nyt %2 (kynnysarvot %3 / %4 snt/kWh).")
+            .arg(page.fmtPrice(priceFetcher.displayPrice))
+            .arg(page.levelName(level).toLowerCase())
+            .arg(page.fmtPrice(appSettings.cheapThreshold))
+            .arg(page.fmtPrice(appSettings.expensiveThreshold))
+        levelNotification.publish()
+    }
+
+    // Threshold edits are configuration changes, not market events:
+    // update the level baseline silently instead of publishing a
+    // notification (user feedback — a settings change must not notify).
+    function rebaselineLevel() {
+        // A threshold edit during a data gap must INVALIDATE the old
+        // baseline (re-review fix): otherwise the next valid observation
+        // could report a "market change" that is really just the new
+        // thresholds. -1 makes the next valid observation a silent
+        // baseline again.
+        if (!priceFetcher.hasData || priceFetcher.nowIndex < 0) {
+            lastNotifiedLevel = -1
+            levelBaselineResolution = -1
+            return
+        }
+        lastNotifiedLevel = levelOf(priceFetcher.displayPrice)
+        levelBaselineResolution = appSettings.resolution
     }
 
     function fmtPrice(v) {
@@ -92,6 +162,25 @@ Page {
         }
         contentHeight: column.height + Theme.paddingLarge
 
+        Connections {
+            target: priceFetcher
+            onBarsChanged: page.checkLevelChange()
+        }
+        Connections {
+            target: appSettings
+            onCheapThresholdChanged: page.rebaselineLevel()
+            onExpensiveThresholdChanged: page.rebaselineLevel()
+        }
+
+        Notification {
+            id: levelNotification
+            category: "x-nemo.transfer"
+            appName: "Sähkönseuranta"
+            appIcon: "image://theme/icon-m-notifications"
+            previewSummary: summary
+            previewBody: body
+        }
+
         PullDownMenu {
             MenuItem {
                 text: qsTr("Päivitä")
@@ -110,7 +199,7 @@ Page {
 
             PageHeader {
                 id: header
-                title: qsTr("Pörssisähkö tänään")
+                title: qsTr("Pörssisähkö")
             }
 
             // No data or loading placeholder
