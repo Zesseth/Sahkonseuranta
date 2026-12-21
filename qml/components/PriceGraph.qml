@@ -234,6 +234,7 @@ Item {
         // distinguishes them from the gray grid ticks. Plain numbers,
         // same format as the grid values (the unit is in the caption).
         Label {
+            id: cheapLabel
             anchors.right: parent.right
             anchors.rightMargin: Theme.paddingSmall
             // centered on the threshold line; collisions are resolved
@@ -264,6 +265,7 @@ Item {
         }
 
         Label {
+            id: expensiveLabel
             anchors.right: parent.right
             anchors.rightMargin: Theme.paddingSmall
             y: Math.min(Math.max(yAxis.height - graph.yFromBottom(graph.expensiveThreshold) - height / 2, 0),
