@@ -59,8 +59,9 @@ widget feature itself in PR #30 — the Store target is not circumvented.
   notifies — opening the app does not spam notifications.
 - While the app is **open and active**, fetches run on the quarter-hour
   boundaries and a real level change publishes a notification.
-  Changing a price threshold in Settings so the current price crosses
-  it also notifies immediately (easy way to test the whole chain).
+  Editing the price thresholds in Settings does **not** notify — a
+  configuration change is not a market event, so it only re-baselines
+  the level silently (same for a 15 min <-> 1 h resolution switch).
 - While the app is **minimized or the phone is locked**, auto-refresh is
   paused, so nothing is fetched or checked. On the next activation the
   app fetches immediately and publishes **at most one** catch-up

@@ -158,15 +158,15 @@ sfdk emulator --armv7hl   # or the x86 VM
          while the chart can still be flick-scrolled; releasing hides it
    - [ ] **Level-change notification** (issue #51): default off — no
          popup even when the level changes. Enable "Ilmoita
-         notifikaatiolla" under "Lisäasetukset" in Settings, then change
-         the cheap threshold so
-         the current price crosses a boundary -> a system notification
-         ("Hinnan taso vaihtui: ...") appears. Restore the threshold ->
-         another notification. Notifications also fire on a real level
-         change at a quarter-hour boundary while the app is in the
-         foreground. Switching 15 min <-> 1 h resolution re-baselines
-         silently (no spurious notification), and no notification is
-         published while the ongoing interval is missing from the data.
+         notifikaatiolla" under "Lisäasetukset" in Settings, then wait
+         for a real level change at a quarter-hour boundary while the
+         app is open in the foreground -> a system notification
+         ("Hinnan taso vaihtui: ...") appears. Editing the price
+         thresholds or switching 15 min <-> 1 h resolution must NOT
+         notify — both re-baseline silently (configuration changes are
+         not market events). No notification is published while the
+         ongoing interval is missing from the data, and alerts are
+         foreground-only (see HARBOUR.md).
    - [ ] At 1 h resolution every x-axis hour label stays centered on its
          own bar across the whole scrollable width (no pile-up at the
          right edge); the midnight label ("00 Su"/"Su") and the vertical

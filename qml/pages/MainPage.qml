@@ -64,6 +64,15 @@ Page {
         levelNotification.publish()
     }
 
+    // Threshold edits are configuration changes, not market events:
+    // update the level baseline silently instead of publishing a
+    // notification (user feedback — a settings change must not notify).
+    function rebaselineLevel() {
+        if (!priceFetcher.hasData || priceFetcher.nowIndex < 0)
+            return
+        lastNotifiedLevel = levelOf(priceFetcher.displayPrice)
+    }
+
     function fmtPrice(v) {
         return v.toFixed(2).replace(".", ",")
     }
@@ -141,8 +150,8 @@ Page {
         }
         Connections {
             target: appSettings
-            onCheapThresholdChanged: page.checkLevelChange()
-            onExpensiveThresholdChanged: page.checkLevelChange()
+            onCheapThresholdChanged: page.rebaselineLevel()
+            onExpensiveThresholdChanged: page.rebaselineLevel()
         }
 
         Notification {
