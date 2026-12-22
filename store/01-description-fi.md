@@ -9,8 +9,8 @@ Ominaisuudet:
 - Keskiarvo, alin ja ylin hinta — sekä ajankohta, jolloin ne toteutuvat
 - Asetuksista säädettävät hintarajat (oletuksena 5 ja 10 snt/kWh) ja hinnoittelutarkkuus (15 min tai 1 h)
 - Ilmoitus hintatason vaihtuessa (kytketään Asetuksista, oletuksena pois päältä; ilmoituksia tarkistetaan kun sovellus on auki)
-- Kansi näyttää nykyisen hinnan ilman sovelluksen avaamista
-- Automaattinen päivitys hintojen vaihtuessa; hakuväli pysähtyy taustalla
+- Kansi näyttää nykyisen hinnan ja viimeisimmän päivityksen ajankohdan
+- Automaattinen päivitys hintojen vaihtuessa. Valinnainen taustapäivitys päivittää kannen hinnan 15, 30 tai 60 minuutin välein (oletuksena pois päältä)
 
 Kaikki hinnat sisältävät arvonlisäveron (ALV 25,5 %), mutta eivät verkkoyhtiön siirtomaksuja eivätkä sähköveroa.
 

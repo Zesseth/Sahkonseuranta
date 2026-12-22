@@ -24,6 +24,7 @@ harbour-sahkonseuranta_autogen/
 moc_*.cpp
 *.moc
 *.qm
+tests/build-*/
 tests/.moc/
 tests/.obj/
 tests/pricefetcher_test
