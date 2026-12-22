@@ -277,7 +277,7 @@ Additionally on hardware:
       the sandboxed config directory)
 - [ ] No leftover background process after closing the app from its cover
 
-### Inactive refresh across hardware suspend (pending)
+### Inactive refresh across hardware suspend
 
 1. Enable the 15-minute interval. With networking available, wait for a
    successful fetch and minimize the app so its cover is visible.
@@ -298,8 +298,26 @@ suspension. Check that the first background dispatch or app activation
 replaces it without waiting for its old Qt timeout, and that activating
 while a new catch-up is still in flight does not start a duplicate.
 
-Physical suspend remains unverified; the delayed-timer fixtures simulate
-request age and dispatch order without putting the device to sleep.
+#### Result on a Jolla phone (Sailfish 5.2, aarch64), commit 3a97e34
+
+- Locked phone, 15-minute interval: every boundary fetched once, about
+  5 s after the quarter-hour, with no retries or duplicates. The phone
+  never slept through a boundary: it suspends in many short naps and was
+  awake whenever the timer came due, so step 3's missed-boundary case did
+  not occur naturally on this device.
+- Missed boundaries were forced by stopping only the app process:
+  `kill -STOP <pid>` right after a successful fetch, wait across three
+  boundaries, then `kill -CONT <pid>`. The `CLOCK_BOOTTIME` timerfd keeps
+  counting while the process is stopped, as it does during suspend.
+  Result: one timer wake, exactly one catch-up fetch immediately after
+  resume, the next fetch armed on the following quarter-hour, and normal
+  fetches afterwards. Missed boundaries were not replayed.
+
+This covers the catch-up logic, not the kernel keeping `CLOCK_BOOTTIME`
+running through real suspend; the automated tests assert the timerfd
+clock id instead. Not yet checked on hardware: a failing first request
+after wake (retry), level notifications while inactive, the setting-off
+case (step 4), and a stalled request in flight before suspension.
 
 ## 5. Before a Jolla Store release
 
