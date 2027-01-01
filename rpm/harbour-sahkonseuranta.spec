@@ -9,7 +9,7 @@ Name:       harbour-sahkonseuranta
 # << macros
 
 Summary:    Electricity spot price tracking
-Version:    1.3.0
+Version:    1.4.0
 Release:    1
 Group:      Qt/Qt
 License:    AGPL-3.0-or-later
@@ -73,6 +73,10 @@ desktop-file-install --delete-original       \
 # << files
 
 %changelog
+* Fri Jan 01 2027 Zesseth <jlahtela@users.noreply.github.com> 1.4.0-1
+- Optional background price refresh while the app is running (off by
+  default; 15/30/60 min intervals aligned to quarter-hour boundaries)
+- Cover shows when prices were last refreshed
 * Sun Dec 20 2026 Zesseth <jlahtela@users.noreply.github.com> 1.3.0-1
 - System notification when the price level changes (Halpa/Keskitaso/Kallis)
   via Nemo.Notifications - a Harbour-allowed API, so it ships in the Jolla
