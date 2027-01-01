@@ -8,7 +8,7 @@ Ominaisuudet:
 - Vieritettävä hintakuvaaja nyt-hetkestä eteenpäin, myös huomisen hinnat; palkit värjäytyvät hintatason mukaan, hintarajojen viivat arvoineen näkyvät kuvaajassa ja keskiyö merkitään pystyviivalla. Palkkia painamalla näet sen ajankohdan ja hinnan
 - Keskiarvo, alin ja ylin hinta — sekä ajankohta, jolloin ne toteutuvat
 - Asetuksista säädettävät hintarajat (oletuksena 5 ja 10 snt/kWh) ja hinnoittelutarkkuus (15 min tai 1 h)
-- Ilmoitus hintatason vaihtuessa (kytketään Asetuksista, oletuksena pois päältä; ilmoituksia tarkistetaan kun sovellus on auki)
+- Ilmoitus hintatason vaihtuessa (kytketään Asetuksista, oletuksena pois päältä; ilmoituksia tarkistetaan vain, kun sovellus on aktiivinen)
 - Kansi näyttää nykyisen hinnan ja viimeisimmän päivityksen ajankohdan
 - Automaattinen päivitys hintojen vaihtuessa. Valinnainen taustapäivitys päivittää kannen hinnan 15, 30 tai 60 minuutin välein (oletuksena pois päältä)
 
