@@ -19,8 +19,7 @@ the central memory repository:
 C:\Repos\Omat\ai-memory\projects\Sahkonseuranta\
 ```
 
-At session start run `git -C /c/Repos/Omat/ai-memory pull --ff-only`.
-After saving notes there, always commit and push ai-memory. Never store
+Only access the central memory repository when it is available in the current environment and the user has explicitly requested it; do not pull, commit, or push external repositories automatically. Never store API keys or other secrets in any repository.
 API keys or other secrets in any repository.
 
 ## Pull requests — ALWAYS draft
