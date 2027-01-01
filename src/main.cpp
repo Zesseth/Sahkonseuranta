@@ -33,15 +33,19 @@ int main(int argc, char *argv[])
     Settings settings;
     PriceFetcher fetcher;
     fetcher.setResolution(settings.resolution());
+    fetcher.setBackgroundMinutes(settings.backgroundMinutes());
     QObject::connect(&settings, &Settings::resolutionChanged, &fetcher, [&settings, &fetcher]() {
         fetcher.setResolution(settings.resolution());
     });
+    QObject::connect(&settings, &Settings::backgroundMinutesChanged, &fetcher,
+                     [&settings, &fetcher]() {
+        fetcher.setBackgroundMinutes(settings.backgroundMinutes());
+    });
 
-    // Pause the auto-refresh while the app is in the background so a
-    // suspended device is not woken up just to fetch prices
+    fetcher.setApplicationActive(app->applicationState() == Qt::ApplicationActive);
     QObject::connect(app.data(), &QGuiApplication::applicationStateChanged, &fetcher,
                      [&fetcher](Qt::ApplicationState state) {
-        fetcher.setAutoRefreshEnabled(state == Qt::ApplicationActive);
+        fetcher.setApplicationActive(state == Qt::ApplicationActive);
     });
 
     view->rootContext()->setContextProperty(QStringLiteral("priceFetcher"), &fetcher);

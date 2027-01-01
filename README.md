@@ -18,8 +18,9 @@ English. The app collects no user data - see
   the level changes and into which level
 - The color thresholds are **user-configurable** in the settings page
   (whole cents per kWh, VAT-included prices)
-- Chart resolution (15 min / 1 h) is chosen in the settings and
-  persists across sessions
+- Chart resolution (15 min / 1 h) and the optional background
+  refresh interval (off / 15 / 30 / 60 min) are chosen in the
+  settings and persist across sessions
 - The displayed price follows the chosen resolution: the ongoing spot
   price at 15 min, the ongoing hour's average at 1 h; the clock line
   shows the start time of the ongoing price period
@@ -39,8 +40,14 @@ English. The app collects no user data - see
   the first fetch after each start sets a silent baseline, and alerts
   fire while the app is open and active (see [HARBOUR.md](HARBOUR.md)
   for why background alerts are out of scope for a Store app)
-- Automatic refresh aligned to the quarter-hour price boundaries,
-  immediate fetch when the app activates; paused in the background
+- Automatic refresh just after quarter-hour boundaries, with an immediate
+  fetch on activation. Optional inactive refresh (off by default) updates
+  the cover every 15, 30 or 60 minutes at matching clock boundaries while
+  the app is running. On Sailfish/Linux the boot-time timer does not wake
+  a suspended phone; a missed refresh runs once when the app can run
+  again. Without that timer, the Qt fallback counts only awake time.
+  The cover shows the date and time of the last refresh that contained
+  the current quarter's price, even when inactive refresh is off.
 - Prices fetched from the open
   [porssisahko.net](https://porssisahko.net/api) v2 API (no key
   required, 192 quarter-hourly prices per fetch)
