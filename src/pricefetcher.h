@@ -8,7 +8,9 @@
 #include <QNetworkReply>
 #include <QTimer>
 
+class QJsonArray;
 class QNetworkAccessManager;
+class QSocketNotifier;
 
 class PriceFetcher : public QObject
 {
@@ -16,6 +18,7 @@ class PriceFetcher : public QObject
     Q_PROPERTY(bool loading READ loading NOTIFY loadingChanged)
     Q_PROPERTY(bool hasData READ hasData NOTIFY pricesChanged)
     Q_PROPERTY(QString errorString READ errorString NOTIFY errorStringChanged)
+    Q_PROPERTY(QDateTime lastRefresh READ lastRefresh NOTIFY lastRefreshChanged)
     Q_PROPERTY(QVariantList prices READ prices NOTIFY pricesChanged)
     Q_PROPERTY(QVariantList bars READ bars NOTIFY barsChanged)
     // The chart window starting at the current price period (history
@@ -50,10 +53,12 @@ class PriceFetcher : public QObject
 
 public:
     explicit PriceFetcher(QObject *parent = nullptr);
+    ~PriceFetcher() override;
 
     bool loading() const;
     bool hasData() const;
     QString errorString() const;
+    QDateTime lastRefresh() const;
     QVariantList prices() const;
     QVariantList bars() const;
     QVariantList allBars() const;
@@ -77,9 +82,16 @@ public:
     Q_INVOKABLE void refresh();
     // While the app is active the prices are fetched right after every
     // quarter-hour boundary (when the spot price changes) and
-    // immediately on activation; while in the background the
-    // auto-refresh is paused so a suspended device is not woken up
-    void setAutoRefreshEnabled(bool enabled);
+    // immediately on activation; while in the background the refresh
+    // is either paused or runs on the sparse interval selected by the
+    // user (see setBackgroundMinutes)
+    void setApplicationActive(bool active);
+    // Optional sparse refresh while the app is in the background, so
+    // the price number shown in the pause menu window thumbnail stays
+    // current. Minutes: 0 = off (default), 15, 30 or 60. When the
+    // app is already in the background the timer follows the new value
+    // immediately.
+    void setBackgroundMinutes(int minutes);
 
 signals:
     void loadingChanged();
@@ -94,25 +106,48 @@ signals:
     // The ongoing period and the next price change
     void nowPeriodChanged();
     void errorStringChanged();
+    void lastRefreshChanged();
     void resolutionChanged();
 
-private slots:
-    void onFinished();
-
 private:
-    void buildBars();
+    friend struct PriceFetcherTest;
+    PriceFetcher(QObject *parent, bool useSuspendAwareTimer);
+    enum class BackgroundRefresh { Ordinary, Retry };
+    static int backgroundBoundaryDelayMs(const QTime &time, int minutes);
+    void startRefresh(BackgroundRefresh kind);
+    bool hasFreshReply() const;
+    void onRequestTimeout(quint64 requestId);
+    void onFinished(quint64 requestId);
+    void onBackgroundTimeout();
+    bool backgroundTimerDueWithin(int delayMs) const;
+    void updatePrices(const QJsonArray &prices, const QDateTime &now);
+    QVariantMap currentRawPrice(const QDateTime &now) const;
+    void buildBars(const QDateTime &now, const QVariantMap &currentRawPrice);
     // Time the next auto-refresh a few seconds after the next
     // quarter-hour boundary; clamped to a valid interval
     void scheduleNextRefresh();
+    void applyBackgroundSchedule(BackgroundRefresh kind = BackgroundRefresh::Ordinary);
+    void stopBackgroundTimer();
+    void scheduleBackgroundRetry(BackgroundRefresh failedKind);
     // Setters emit their NOTIFY signal only when the value changes
     void setLoading(bool loading);
     void setErrorString(const QString &err);
 
     QNetworkAccessManager *m_nam;
     QNetworkReply *m_reply = nullptr;
+    quint64 m_requestId = 0;
+    qint64 (*m_requestClockMs)();
+    qint64 m_requestStartedMs = -1;
     QTimer *m_refreshTimer = nullptr;
-    bool m_autoRefresh = true;
+    int m_backgroundTimerFd = -1;
+    QSocketNotifier *m_backgroundNotifier = nullptr;
+    bool m_applicationActive = true;
+    const bool m_useSuspendAwareTimer;
+    BackgroundRefresh m_scheduledBackgroundRefresh = BackgroundRefresh::Ordinary;
+    BackgroundRefresh m_requestKind = BackgroundRefresh::Ordinary;
+    int m_backgroundMinutes = 0; // minutes, 0 = off, 15/30/60
     bool m_loading = false;
+    QDateTime m_lastRefresh;
     QString m_error;
     QVariantList m_prices;
     QVariantList m_bars;

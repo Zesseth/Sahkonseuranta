@@ -124,6 +124,27 @@ Page {
             }
 
             SectionHeader {
+                text: qsTr("Taustapäivitys")
+            }
+
+            ComboBox {
+                id: backgroundCombo
+                width: parent.width
+                label: qsTr("Päivitysväli")
+                readonly property var intervals: [0, 15, 30, 60]
+                Component.onCompleted: currentIndex = intervals.indexOf(appSettings.backgroundMinutes)
+                // Silica tracks the selected item; persist only explicit
+                // menu selections rather than index changes during setup.
+                menu: ContextMenu {
+                    MenuItem { text: qsTr("Pois käytöstä") }
+                    MenuItem { text: qsTr("15 min") }
+                    MenuItem { text: qsTr("30 min") }
+                    MenuItem { text: qsTr("60 min") }
+                    onActivated: appSettings.backgroundMinutes = backgroundCombo.intervals[index]
+                }
+            }
+
+            SectionHeader {
                 text: qsTr("Tietoja")
             }
 

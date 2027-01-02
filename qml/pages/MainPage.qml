@@ -22,7 +22,8 @@ Page {
     property int levelBaselineResolution: -1
 
     function checkLevelChange() {
-        if (!priceFetcher.hasData)
+        // Inactive refreshes are for the cover, not system notifications.
+        if (Qt.application.state !== Qt.ApplicationActive || !priceFetcher.hasData)
             return
         // Notify only when the ongoing interval is actually present in the
         // data — a gap must not publish based on a stale price (review
