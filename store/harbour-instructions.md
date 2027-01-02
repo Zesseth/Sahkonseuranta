@@ -34,7 +34,7 @@ Store-materiaalien tiedostot on nimetty portaalin kenttäjärjestyksen mukaan
 | Kenttä | Tiedosto |
 |---|---|
 | Icon | `icon-172x172.png` (172×172) |
-| Screenshots | `screenshots/01-main-page.png` (1080×2400, päivitetty 1.3.0:n ulkoasuun: otsikko "Pörssisähkö", kynnysviivat Y-akselin arvoilla; pääsivun ulkoasu ei muuttunut 1.4.0:ssa). **Lisää toinen kuva (esim. asetussivu uuden "Taustapäivitys"-osion kera) kun se on otettu** — julkaisuchecklist vaatii vähintään 2 kuvaa, kumpikin vähintään 1080 px leveä |
+| Screenshots | `screenshots/01-main-page.png` (1080×2400, pääsivu; ulkoasu ei muuttunut 1.4.0:ssa) ja `screenshots/02-settings-page.png` (1080×2400, asetussivu 1.4.0:n oletusasetuksin: uusi "Taustapäivitys"-osio näkyy, "Päivitysväli" = "Pois käytöstä"). Vähintään 2 kuvaa, kumpikin vähintään 1080 px leveä — vaatimus täytetty |
 | Cover image | `screenshots/cover-1080x540.png` (1080×540) |
 
 Kuvan ottaminen emulaattorissa: lipstickin screenshot-API (root, session bus):
