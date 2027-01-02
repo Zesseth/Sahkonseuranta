@@ -1,9 +1,5 @@
-Versio 1.3.0:
-- Lisätty hintatason vaihtumisen ilmoitukset: järjestelmäilmoitus, kun hintataso vaihtuu (halpa / keskitaso / kallis). Oletuksena pois päältä — kytke päälle Asetuksista ("Ilmoita notifikaatiolla"). Ilmoituksia tarkistetaan vain, kun sovellus on aktiivinen
-- Korjattu asetusten tallentuminen sovelluksen ja puhelimen uudelleenkäynnistyksissä laitteella
-- Kuvaaja: hintarajojen viivat ovat nyt yhtenäiset värilliset viivat, joiden arvot näkyvät Y-akselilla
-- Kuvaaja: palkkia painamalla näkyy sen päivä, kellonaika ja hinta palkin yläpuolella — myös vieritettynä
-- Kuvaaja: vierityskohta ei enää hyppää takaisin "nyt"-hetkeen jokaisen päivityksen yhteydessä
-- Kuvaaja: hintarajaviivat päivittyvät heti asetuksia muutettaessa; sivun otsikko on nyt vain "Pörssisähkö"
-- Events View -widget poistettu: Jolla Store ei voi toimittaa sitä (Harbour-validaattori hylkää lipstick-rekisteröintipolun), joten se ei olisi koskaan toiminut Store-asennuksessa
-- Kansi näyttää viimeisimmän päivityksen ajankohdan. Valinnainen taustapäivitys (oletuksena pois päältä) päivittää kannen hinnan, kun sovellus on käynnissä.
+Versio 1.4.0:
+- Uusi valinnainen taustapäivitys: Asetuksista ("Taustapäivitys" → "Päivitysväli") voi valita päivitysväliksi 15, 30 tai 60 minuuttia (oletuksena pois päältä). Kun sovellus on pienennettynä, kannen hinta päivittyy valitun välein varttitunnin hintavaihteiden tasalla. Taustapäivitys ei herätä lepotilassa olevaa puhelinta
+- Kansi näyttää nyt myös viimeisimmän hinnanpäivityksen ajankohdan
+- Hintatason vaihtumisen ilmoituksia tarkistetaan nyt vain, kun sovellus on aktiivisena etualalla — taustapäivitys ei koskaan lähetä ilmoituksia
+- Jos taustapäivityksen haku epäonnistuu, se yritetään kerran uudelleen noin minuutin kuluttua viivyttämättä seuraavaa ajoitettua päivitystä

@@ -17,15 +17,15 @@ Store-materiaalien tiedostot on nimetty portaalin kenttäjärjestyksen mukaan
 
 ## 3. Recent changes (Muutokset tässä versiossa)
 - **FI:** `03-recent-changes-fi.md`, **EN:** `03-recent-changes-en.md` — kopioi koko sisältö
-- Tiedostoissa on **vain tämän version (1.3.0) muutokset**; vanhempien
+- Tiedostoissa on **vain tämän version (1.4.0) muutokset**; vanhempien
   versioiden tekstit säilyvät git-historiassa
-  (`git show v1.2.2:store/03-recent-changes-fi.md` tms.).
+  (`git show v1.3.0:store/03-recent-changes-fi.md` tms.).
 
 ## 4. Yleiset valinnat
 | Kenttä | Arvo |
 |---|---|
 | Category | **Utilities** |
-| Binaries | lataa molemmat: `RPMS/harbour-sahkonseuranta-1.3.0-1.armv7hl.rpm` ja `RPMS/harbour-sahkonseuranta-1.3.0-1.aarch64.rpm` (repo-juuren `RPMS/`-kansio, gitignorettu; samat tiedostot myös GitHub-releasen liitteinä) |
+| Binaries | lataa molemmat: `RPMS/harbour-sahkonseuranta-1.4.0-1.armv7hl.rpm` ja `RPMS/harbour-sahkonseuranta-1.4.0-1.aarch64.rpm` (repo-juuren `RPMS/`-kansio, gitignorettu; samat tiedostot myös GitHub-releasen liitteinä) |
 | From OS version (Compatibility) | **jätä tyhjäksi / default** — havaitut versiot 3.4.0.* … 5.1.0.* käyvät kaikki |
 | Device type | **Phone** |
 | Package name | lukittu: `harbour-sahkonseuranta` |
@@ -34,7 +34,7 @@ Store-materiaalien tiedostot on nimetty portaalin kenttäjärjestyksen mukaan
 | Kenttä | Tiedosto |
 |---|---|
 | Icon | `icon-172x172.png` (172×172) |
-| Screenshots | `screenshots/01-main-page.png` (1080×2400, päivitetty 1.3.0:n ulkoasuun: otsikko "Pörssisähkö", kynnysviivat Y-akselin arvoilla). **Lisää toinen kuva (esim. asetussivu) kun se on otettu** — julkaisuchecklist vaatii vähintään 2 kuvaa, kumpikin vähintään 1080 px leveä |
+| Screenshots | `screenshots/01-main-page.png` (1080×2400, pääsivu; ulkoasu ei muuttunut 1.4.0:ssa) ja `screenshots/02-settings-page.png` (1080×2400, asetussivu 1.4.0:n oletusasetuksin: uusi "Taustapäivitys"-osio näkyy, "Päivitysväli" = "Pois käytöstä"). Vähintään 2 kuvaa, kumpikin vähintään 1080 px leveä — vaatimus täytetty |
 | Cover image | `screenshots/cover-1080x540.png` (1080×540) |
 
 Kuvan ottaminen emulaattorissa: lipstickin screenshot-API (root, session bus):
@@ -67,7 +67,7 @@ Oma valintasi — ei valmisteltu tähän ohjeeseen. (Aiemmin käytetty
 Kopioi tiedoston `08-message-to-qa.md` koko sisältö.
 
 ## Versiointi (tärkeää)
-- Päivityksessä **RPM Version pitää kasvaa** (esim. 1.2.2 → 1.3.0), pelkkä
+- Päivityksessä **RPM Version pitää kasvaa** (esim. 1.3.0 → 1.4.0), pelkkä
   Release ei riitä.
 - **Release = 1** aina store-julkaisussa; Releaseä nostetaan vain
   kehitysasennuksissa.
@@ -75,9 +75,10 @@ Kopioi tiedoston `08-message-to-qa.md` koko sisältö.
   GitHub-releasen assetteihin ja Harboriin.
 
 ## Tarkistuslista ennen Submit
-- [ ] Version kasvanut (spec/yaml/CMakeLists samat: **1.3.0**, Release 1)
-- [ ] `sfdk check` 0 errors molemmille arch-RPM:ille (varmistettu 21.12.2026:
-      armv7hl + aarch64, kummallekin 0 errors omassa build-kontekstissaan)
+- [ ] Version kasvanut (spec/yaml/CMakeLists samat: **1.4.0**, Release 1)
+- [ ] `sfdk check` 0 errors molemmille arch-RPM:ille (ajettava uusille
+      1.4.0-RPM:ille; 1.3.0:lle varmistettu 21.12.2026: armv7hl + aarch64,
+      kummallekin 0 errors omassa build-kontekstissaan)
 - [ ] Molemmat arch-RPM:t mukana (armv7hl + aarch64)
 - [ ] Screenshots ajantasalla (1080×2400) ja mielellään vähintään 2 kuvaa
 - [ ] Ikoni 172×172 ja cover 1080×540 mukana
