@@ -1,11 +1,23 @@
 Ei tunnuksia eikä salasanoja; appi pyytää vain Internet-luvan.
 Uutta versiossa 1.4.0: valinnainen taustapäivitys ja kannen
-päivitysajankohta. Testaus: valitse Asetuksista "Taustapäivitys" →
-"Päivitysväli" → 15 min (oletuksena pois päältä), pienennä sovellus
-niin että kansi näkyy, ja odota varttitunnin vaihtumista — kannen hinta
-ja sen alakulman päivitysaika päivittyvät muutama sekunti rajan jälkeen.
-Taustapäivitys ei herätä lepotilassa olevaa puhelinta eikä lähetä
-ilmoituksia. Hintatason ilmoituksia tarkistetaan vain, kun sovellus on
-aktiivisena etualalla: kytke "Ilmoita notifikaatiolla" päälle ja pidä
-sovellus auki varttitunnin hintavaihteen yli — jos hinta ylittää
-asettamasi rajan, ilmoitus tulee.
+päivitysajankohta.
+
+Taustapäivityksen testaus: pidä puhelin hereillä (älä lukitse
+näyttöä — taustapäivitys ei herätä lepotilassa olevaa puhelinta).
+Valitse Asetuksista "Taustapäivitys" → "Päivitysväli" → 15 min
+(oletuksena pois päältä) ja pienennä sovellus niin, että kansi
+näkyy. Onnistumisen merkki on kannen alakulman päivitysajan
+eteneminen muutama sekunti varttitunnin rajan jälkeen — hinta voi
+pysyä samana, jos peräkkäiset hinnat ovat yhtä suuret.
+Taustapäivitys ei lähetä ilmoituksia.
+
+Ilmoitusten testaus: valitse hinnoittelutarkkuudeksi 15 min ja säädä
+hintarajat kuvaajan hintojen mukaan niin, että nykyinen vartti ja
+seuraava vartti ovat eri hintatasoilla. Kytke "Ilmoita
+notifikaatiolla" päälle ja pidä sovellus aktiivisena etualalla
+varttitunnin rajan yli — ilmoitus tulee, kun hintataso vaihtuu
+rajan kohdalla. Huom: sovelluksen käynnistyksen jälkeinen
+ensimmäinen haku vain asettaa vertailutason (ei ilmoitusta), ja
+hintarajojen tai tarkkuuden muuttaminen asettaa tason hiljaa
+uudelleen — älä muuta niitä testin aikana. Ilmoituksia tarkistetaan
+vain, kun sovellus on aktiivisena etualalla.
